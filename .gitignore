@@ -1,0 +1,15 @@
+# Configuración local de Claude Code (por máquina, no se comparte)
+.claude/settings.local.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Node (server.js no tiene dependencias, pero por las dudas)
+node_modules/
+npm-debug.log*

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Rojo 🏎️</title>
+  <link rel="icon" href="img/auto.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="stage">
+    <canvas id="game" width="1200" height="700"></canvas>
+
+    <div class="title-chip">🏎️ Auto Rojo</div>
+
+    <div class="lap-widget" id="lap-widget">
+      <span class="lap-widget__label">LAP</span>
+      <span class="lap-widget__num" id="lap-num">0</span>
+    </div>
+    <button id="settings-btn" title="Configuración" aria-label="Configuración">⚙️</button>
+
+    <!-- Tablero -->
+    <div class="hud">
+      <button id="ignition" class="key-btn" title="Llave: encender / apagar el motor">🔑</button>
+      <div class="hud__gear" id="gear-box" title="Caja automática">
+        <span data-g="P">P</span>
+        <span data-g="R">R</span>
+        <span data-g="N">N</span>
+        <span data-g="D">D</span>
+      </div>
+
+      <div class="hud__speed">
+        <div class="speed__value"><span id="speed">0</span><small>km/h</small></div>
+        <div class="hud__odos">
+          <span class="odo">TOTAL <b id="odo-total">0.0</b> km</span>
+          <span class="odo">PARCIAL <b id="odo-trip">0.00</b> km
+            <button id="trip-reset" title="Reiniciar parcial">↺</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="hud__fuel" title="Nafta">
+        <div class="gauge">
+          <span class="gauge__label">E</span>
+          <div class="gauge__dial"><div class="gauge__needle" id="fuel-needle"></div></div>
+          <span class="gauge__label">F</span>
+        </div>
+        <div class="fuel__row"><span>⛽</span><span class="reserve" id="reserve"></span></div>
+      </div>
+
+      <div class="hud__chips">
+        <span class="chip" id="lights-chip">💡 luces</span>
+        <span class="chip chip--drift" id="drift-chip" hidden>✨ derrape <b id="drift-score">0</b></span>
+      </div>
+    </div>
+
+    <!-- Configuración -->
+    <dialog id="settings">
+      <h2>⚙️ Configuración</h2>
+
+      <div class="setting">
+        <div class="setting__head">
+          <label for="max-speed">Velocidad máxima</label>
+          <output id="max-speed-out">130 km/h</output>
+        </div>
+        <input type="range" id="max-speed" min="60" max="180" step="10" value="130" />
+      </div>
+
+      <div class="setting setting--row">
+        <div>
+          <label for="drift-toggle"><strong>Modo derrape</strong></label>
+          <small>El auto patina en las curvas y suma puntos ✨</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="drift-toggle" />
+          <span></span>
+        </label>
+      </div>
+
+      <div class="setting">
+        <div class="setting__head">
+          <label for="vol-motor">Volumen del motor 🔊</label>
+          <output id="vol-motor-out">30%</output>
+        </div>
+        <input type="range" id="vol-motor" min="0" max="100" step="5" value="30" />
+      </div>
+
+      <div class="setting">
+        <div class="setting__head">
+          <label for="vol-fx">Volumen de efectos 📯</label>
+          <output id="vol-fx-out">70%</output>
+        </div>
+        <input type="range" id="vol-fx" min="0" max="100" step="5" value="70" />
+      </div>
+
+      <h3>Controles</h3>
+      <ul class="controls">
+        <li><kbd>🔑</kbd> tocá la llave del tablero para arrancar el motor</li>
+        <li><kbd>⬆️</kbd> acelerar</li>
+        <li><kbd>⬇️</kbd> frenar / marcha atrás</li>
+        <li><kbd>⬅️</kbd> <kbd>➡️</kbd> doblar</li>
+        <li><kbd>ESPACIO</kbd> bocina 📯</li>
+        <li><kbd>L</kbd> luces 💡</li>
+        <li><kbd>M</kbd> encender / apagar motor 🔑</li>
+      </ul>
+
+      <p class="tip">⛽ Para cargar nafta, entrá a la calle de pits y frená al lado del surtidor.</p>
+
+      <button class="btn-close" id="close-settings">¡Listo!</button>
+    </dialog>
+  </div>
+
+  <!-- Scripts clásicos con scope global compartido. El orden importa solo
+       para el código top-level: config primero, game (que arranca todo) último. -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/config-loader.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

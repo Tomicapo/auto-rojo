@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plan del juego — Auto Rojo</title>
+  <link rel="icon" href="img/auto.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue: #2979FF;
+      --blue-active: #1759FF;
+      --orange: #FF6E08;
+      --orange-light: #FF8D10;
+      --alert: #FF3200;
+      --ink: #001233;
+      --ink-soft: #33415C;
+      --bg: #FFFFFF;
+      --bg-soft: #F4F7FC;
+      --radius: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 400;
+      background: var(--bg-soft);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    /* ---------- Header ---------- */
+    .topbar {
+      background: var(--bg);
+      border-bottom: 1px solid #E3EAF5;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar__inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .topbar__title { font-weight: 900; font-size: 1.15rem; }
+
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .progress__bar {
+      width: 160px;
+      height: 8px;
+      background: #E3EAF5;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+
+    .progress__fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--blue-active));
+      border-radius: 9999px;
+      transition: width 0.3s ease;
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      background: linear-gradient(135deg, var(--blue), var(--blue-active));
+      color: #fff;
+      padding: 48px 24px 56px;
+    }
+
+    .hero__inner { max-width: 1180px; margin: 0 auto; }
+
+    .hero__kicker {
+      display: inline-block;
+      background: var(--orange);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-weight: 900;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .hero p { max-width: 640px; font-weight: 400; opacity: 0.92; }
+
+    /* ---------- Layout ---------- */
+    .layout {
+      max-width: 1180px;
+      margin: -28px auto 64px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .plan-panel { position: static !important; }
+    }
+
+    .card {
+      background: var(--bg);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 18px rgba(0, 18, 51, 0.07);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-weight: 700;
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h2 .num {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card > p.lead {
+      color: var(--ink-soft);
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+
+    /* ---------- Decisiones confirmadas ---------- */
+    .confirmed {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .confirmed li {
+      list-style: none;
+      background: var(--bg-soft);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .confirmed li::before { content: '✅'; flex: none; }
+    .confirmed li.bug::before { content: '🐞'; }
+    .confirmed li.bug { background: #FFF1EC; }
+
+    /* ---------- Opciones ---------- */
+    .options { display: grid; gap: 10px; margin-top: 14px; }
+
+    .option {
+      border: 2px solid #E3EAF5;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--bg);
+    }
+
+    .option:hover { border-color: #B9CFFF; }
+
+    .option.selected {
+      border-color: var(--blue);
+      background: #F0F5FF;
+    }
+
+    .option__check {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #C6D3E8;
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .option.multi .option__check { border-radius: 7px; }
+
+    .option.selected .option__check {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    .option__body strong {
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .option__body small {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+
+    .badge {
+      background: var(--orange);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+
+    /* ---------- Sliders ---------- */
+    .slider-row { margin-top: 18px; }
+
+    .slider-row label {
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .slider-row output {
+      font-weight: 900;
+      color: var(--blue);
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type='range'] {
+      width: 100%;
+      accent-color: var(--blue);
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .slider-row .scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .slider-hint {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      background: var(--bg-soft);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    /* ---------- Panel del plan ---------- */
+    .plan-panel {
+      position: sticky;
+      top: 76px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 8px 28px rgba(0, 18, 51, 0.25);
+    }
+
+    .plan-panel h2 {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+
+    .plan-panel .status {
+      font-size: 0.8rem;
+      color: #9FB3D1;
+      margin-bottom: 14px;
+    }
+
+    .plan-panel .status.ready { color: #6EE7A0; font-weight: 600; }
+
+    .plan-output {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.74rem;
+      font-family: 'Montserrat', sans-serif;
+      white-space: pre-wrap;
+      max-height: 380px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    .plan-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border: none;
+      border-radius: 9999px;
+      padding: 11px 22px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn--primary { background: var(--blue); color: #fff; }
+    .btn--primary:hover { background: var(--blue-active); }
+
+    .btn--ghost {
+      background: transparent;
+      color: #B9CFFF;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+    .btn--ghost:hover { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+
+    /* ---------- Footer ---------- */
+    footer {
+      background: var(--ink);
+      color: #fff;
+      padding: 28px 24px;
+    }
+
+    .footer__inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer__inner strong { font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar__inner">
+      <strong class="topbar__title">🏎️ Auto Rojo</strong>
+      <div class="progress">
+        <span id="progress-label">0 / 8 decisiones</span>
+        <div class="progress__bar"><div class="progress__fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="hero__inner">
+      <span class="hero__kicker">Planificador interactivo</span>
+      <h1>Auto Rojo 🏎️ — armemos el plan del juego</h1>
+      <p>
+        Acá está todo el feedback de las iteraciones anteriores convertido en decisiones.
+        Lo que ya está confirmado aparece marcado; lo que falta definir se elige abajo.
+        El plan final se arma solo a la derecha, listo para copiar y empezar a construir.
+      </p>
+    </div>
+  </section>
+
+  <div class="layout">
+    <main>
+
+      <section class="card">
+        <h2><span class="num">✓</span> Lo que ya está decidido</h2>
+        <p class="lead">Requisitos confirmados en las charlas anteriores. No hace falta tocar nada acá.</p>
+        <ul class="confirmed">
+          <li>Juego en HTML, CSS y JS — manejo libre con las flechas del teclado</li>
+          <li>Estilo infantil (7 años) pero prolijo: diseñado <em>para</em> chicos, no <em>por</em> chicos</li>
+          <li>Física avanzada y realista, de intensidad moderada — fácil de manejar</li>
+          <li>Bocina con la barra espaciadora 📯</li>
+          <li>Luces con la tecla L (toggle) 💡</li>
+          <li>HUD moderno</li>
+          <li>Cuentakilómetros doble: total acumulado + parcial reseteable</li>
+          <li>En pantalla solo se ve el engranaje ⚙️ — la ayuda de controles vive dentro del diálogo de settings</li>
+          <li>Velocidad máxima configurable desde settings</li>
+          <li>Derrape configurable desde settings — el juego arranca en "conducción firme" (sin derrape) por defecto</li>
+          <li>El auto carga nafta ⛽ (no batería)</li>
+          <li>Una sola estación de servicio, estilo pits de F1: calle de un carril paralela a la pista</li>
+          <li>Un solo surtidor de nafta: el auto carga al detenerse al lado</li>
+          <li>Animación de carga sutil — surtidor simpático, sin lluvia de estrellas ni efectos locos</li>
+          <li>Servidor web en JavaScript corriendo en <strong>localhost:8080</strong></li>
+          <li class="bug">Fix pendiente: en modo "conducción firme" no debe mostrarse el puntaje de derrape</li>
+        </ul>
+      </section>
+
+      <div id="decisions"></div>
+
+      <section class="card">
+        <h2><span class="num">7</span> Velocidad máxima por defecto</h2>
+        <p class="lead">Va a ser configurable en settings, pero hay que elegir con qué valor arranca el juego.</p>
+        <div class="slider-row">
+          <label>Velocidad inicial <output id="speed-out">100 km/h</output></label>
+          <input type="range" id="speed-range" min="60" max="180" step="10" value="100" />
+          <div class="scale"><span>60 — tranqui</span><span>180 — rapidísimo</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">8</span> Intensidad de la física</h2>
+        <p class="lead">"Realista pero moderado": definamos el punto exacto de la perilla.</p>
+        <div class="slider-row">
+          <label>Nivel de realismo <output id="physics-out">3 — Realista moderado</output></label>
+          <input type="range" id="physics-range" min="1" max="5" step="1" value="3" />
+          <div class="scale"><span>1 — Arcade total</span><span>5 — Simulador</span></div>
+          <div class="slider-hint" id="physics-hint"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <aside class="plan-panel">
+      <h2>📋 Plan generado</h2>
+      <p class="status" id="plan-status">Tomá las decisiones de la izquierda para completar el plan.</p>
+      <div class="plan-output" id="plan-output"></div>
+      <div class="plan-actions">
+        <button class="btn btn--primary" id="copy-btn">Copiar plan</button>
+        <button class="btn btn--ghost" id="download-btn">Descargar .md</button>
+        <button class="btn btn--ghost" id="reset-btn">Reiniciar</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="footer__inner">
+      <strong>🏎️ Auto Rojo</strong>
+    </div>
+  </footer>
+
+  <script>
+    // ------------------------------------------------------------------
+    // Definición de las decisiones abiertas
+    // ------------------------------------------------------------------
+    const DECISIONS = [
+      {
+        id: 'gears',
+        num: 1,
+        title: '¿Qué hacemos con el indicador de cambios?',
+        lead: 'El actual no se entiende fácil. Tres caminos posibles:',
+        multi: false,
+        options: [
+          {
+            id: 'no-gears',
+            label: 'Caja automática: sin indicador',
+            badge: 'Recomendado',
+            desc: 'El auto cambia solo (se escucha en el motor) y no mostramos nada de cambios en el HUD. Un concepto menos que entender para un nene de 7, y un indicador menos que diseñar.',
+          },
+          {
+            id: 'prnd',
+            label: 'Selector P-R-N-D estilo automático',
+            desc: 'Letras grandes en vertical, se ilumina la activa. Familiar porque se ve en los autos reales.',
+          },
+          {
+            id: 'bignum',
+            label: 'Número gigante con flechitas',
+            desc: 'Un "3" enorme con ▲▼ al costado. Directo, aunque sigue siendo un concepto abstracto.',
+          },
+        ],
+      },
+      {
+        id: 'indicators',
+        num: 2,
+        title: '¿Qué indicadores extra sumamos al tablero?',
+        lead: 'Mi respuesta a tu pregunta — estas son las ideas que combinan mejor con el juego. Elegí todas las que quieras:',
+        multi: true,
+        options: [
+          {
+            id: 'fuel',
+            label: 'Aguja de nafta ⛽',
+            badge: 'Recomendado',
+            desc: 'Aguja clásica de tablero (F → E) con lucecita de reserva. Le da sentido a los pits: si se vacía el tanque, el auto va lento hasta el surtidor.',
+          },
+          {
+            id: 'minimap',
+            label: 'Mini-mapa con el autito',
+            desc: 'La pista en chiquito con un puntito rojo mostrando dónde está. A los chicos les encanta ubicarse.',
+          },
+          {
+            id: 'laptimer',
+            label: 'Cronómetro de vuelta',
+            desc: 'Tiempo de la vuelta actual y mejor vuelta. Es el primer paso natural hacia "carrera" en el futuro.',
+          },
+          {
+            id: 'temp',
+            label: 'Temperatura del motor 🌡️',
+            desc: 'Sube si vas a fondo mucho tiempo. Decorativo y simpático, sin penalidad real.',
+          },
+        ],
+      },
+      {
+        id: 'style',
+        num: 3,
+        title: 'Estilo visual del juego',
+        lead: 'Infantil pero prolijo. ¿Qué dirección tomamos?',
+        multi: false,
+        options: [
+          {
+            id: 'cartoon',
+            label: 'Cartoon flat moderno',
+            badge: 'Recomendado',
+            desc: 'Como las buenas apps infantiles: colores alegres pero armónicos, bordes redondeados, sombras suaves. Prolijo y profesional.',
+          },
+          {
+            id: 'pastel',
+            label: 'Pastel suave',
+            desc: 'Celestes, mentas y cremas. Muy tierno y calmo, aunque con menos contraste para una pista.',
+          },
+          {
+            id: 'toy',
+            label: 'Colores juguete',
+            desc: 'Rojos, amarillos y azules bien saturados, estilo autitos de plástico. Llamativo, hay que dosificarlo para que no canse.',
+          },
+        ],
+      },
+      {
+        id: 'audio',
+        num: 4,
+        title: 'Motor de audio',
+        lead: 'Para el ruido del motor, la bocina y los sonidos de carga:',
+        multi: false,
+        options: [
+          {
+            id: 'webaudio',
+            label: 'Sintetizado con WebAudio',
+            badge: 'Recomendado',
+            desc: 'Todo generado por código: el motor sube de tono con la velocidad, la bocina es un acorde simpático. Cero archivos que descargar.',
+          },
+          {
+            id: 'samples',
+            label: 'Archivos de sonido (mp3/ogg)',
+            desc: 'Sonidos grabados, más "reales", pero hay que conseguirlos, pesan y suma carpeta de assets.',
+          },
+        ],
+      },
+      {
+        id: 'scenario',
+        num: 5,
+        title: 'Escenario alrededor de la pista',
+        lead: 'El mundo que rodea al circuito:',
+        multi: false,
+        options: [
+          {
+            id: 'meadow',
+            label: 'Pradera soleada',
+            badge: 'Recomendado',
+            desc: 'Pasto, arbolitos, nubes y sol sonriente. Clásico, luminoso y fácil de leer visualmente.',
+          },
+          {
+            id: 'city',
+            label: 'Ciudad de juguete',
+            desc: 'Edificios de colores y semáforos alrededor. Más detalle, más costo de prolijidad.',
+          },
+          {
+            id: 'beach',
+            label: 'Playa',
+            desc: 'Arena, mar y palmeras. Veraniego y distinto, con olas animadas sutiles.',
+          },
+        ],
+      },
+      {
+        id: 'server',
+        num: 6,
+        title: 'Servidor web en localhost:8080',
+        lead: '¿Cómo servimos el juego?',
+        multi: false,
+        options: [
+          {
+            id: 'node-native',
+            label: 'Node nativo (server.js sin dependencias)',
+            badge: 'Recomendado',
+            desc: 'Un server.js de ~30 líneas con el módulo http de Node. Sin npm install, se corre con "node server.js" y listo.',
+          },
+          {
+            id: 'npx-serve',
+            label: 'npx serve',
+            desc: 'Cero código propio, pero depende de descargar el paquete cada vez y no es personalizable.',
+          },
+          {
+            id: 'express',
+            label: 'Express',
+            desc: 'Sobra para servir archivos estáticos hoy, pero deja la puerta abierta si algún día hay API (récords, multijugador).',
+          },
+        ],
+      },
+    ];
+
+    const PHYSICS_LABELS = {
+      1: ['1 — Arcade total', 'El auto dobla en el lugar y frena al instante. Imposible perder el control, pero se siente poco "de verdad".'],
+      2: ['2 — Arcade con sabor', 'Un toque de inercia y derrape leve. Muy fácil, apenas realista.'],
+      3: ['3 — Realista moderado', 'Inercia, agarre y derrape suave presentes pero perdonables. El punto que pediste: realista sin frustrar.'],
+      4: ['4 — Realista firme', 'El auto se va de cola si exagerás en las curvas. Para chicos ya acostumbrados a juegos.'],
+      5: ['5 — Simulador', 'Trazadas, frenado antes de la curva, derrapes castigados. Difícil para un nene de 7.'],
+    };
+
+    // ------------------------------------------------------------------
+    // Estado + persistencia
+    // ------------------------------------------------------------------
+    const STORAGE_KEY = 'auto-rojo-plan-v2';
+
+    const defaultState = () => ({
+      choices: {},           // single: id → optionId | multi: id → [optionId]
+      speed: 100,
+      physics: 3,
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+      } catch (e) { /* localStorage no disponible: seguimos en memoria */ }
+      return defaultState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* idem */ }
+    }
+
+    // ------------------------------------------------------------------
+    // Render de las tarjetas de decisión
+    // ------------------------------------------------------------------
+    const decisionsRoot = document.getElementById('decisions');
+
+    function renderDecisions() {
+      decisionsRoot.innerHTML = '';
+      for (const d of DECISIONS) {
+        const section = document.createElement('section');
+        section.className = 'card';
+
+        const optionsHtml = d.options.map((o) => {
+          const selected = d.multi
+            ? (state.choices[d.id] || []).includes(o.id)
+            : state.choices[d.id] === o.id;
+          return `
+            <div class="option ${d.multi ? 'multi' : ''} ${selected ? 'selected' : ''}"
+                 data-decision="${d.id}" data-option="${o.id}" role="${d.multi ? 'checkbox' : 'radio'}"
+                 aria-checked="${selected}" tabindex="0">
+              <span class="option__check">✓</span>
+              <span class="option__body">
+                <strong>${o.label} ${o.badge ? `<span class="badge">${o.badge}</span>` : ''}</strong>
+                <small>${o.desc}</small>
+              </span>
+            </div>`;
+        }).join('');
+
+        section.innerHTML = `
+          <h2><span class="num">${d.num}</span> ${d.title}</h2>
+          <p class="lead">${d.lead}</p>
+          <div class="options">${optionsHtml}</div>`;
+
+        decisionsRoot.appendChild(section);
+      }
+    }
+
+    decisionsRoot.addEventListener('click', (e) => {
+      const opt = e.target.closest('.option');
+      if (opt) toggleOption(opt.dataset.decision, opt.dataset.option);
+    });
+
+    decisionsRoot.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const opt = e.target.closest('.option');
+      if (opt) {
+        e.preventDefault();
+        toggleOption(opt.dataset.decision, opt.dataset.option);
+      }
+    });
+
+    function toggleOption(decisionId, optionId) {
+      const d = DECISIONS.find((x) => x.id === decisionId);
+      if (d.multi) {
+        const current = new Set(state.choices[decisionId] || []);
+        current.has(optionId) ? current.delete(optionId) : current.add(optionId);
+        state.choices[decisionId] = [...current];
+      } else {
+        state.choices[decisionId] = optionId;
+      }
+      saveState();
+      renderDecisions();
+      renderPlan();
+    }
+
+    // ------------------------------------------------------------------
+    // Sliders
+    // ------------------------------------------------------------------
+    const speedRange = document.getElementById('speed-range');
+    const speedOut = document.getElementById('speed-out');
+    const physicsRange = document.getElementById('physics-range');
+    const physicsOut = document.getElementById('physics-out');
+    const physicsHint = document.getElementById('physics-hint');
+
+    speedRange.value = state.speed;
+    physicsRange.value = state.physics;
+
+    function syncSliders() {
+      speedOut.textContent = `${speedRange.value} km/h`;
+      const [label, hint] = PHYSICS_LABELS[physicsRange.value];
+      physicsOut.textContent = label;
+      physicsHint.textContent = hint;
+    }
+
+    speedRange.addEventListener('input', () => {
+      state.speed = Number(speedRange.value);
+      saveState(); syncSliders(); renderPlan();
+    });
+
+    physicsRange.addEventListener('input', () => {
+      state.physics = Number(physicsRange.value);
+      saveState(); syncSliders(); renderPlan();
+    });
+
+    // ------------------------------------------------------------------
+    // Generación del plan
+    // ------------------------------------------------------------------
+    const planOutput = document.getElementById('plan-output');
+    const planStatus = document.getElementById('plan-status');
+    const progressFill = document.getElementById('progress-fill');
+    const progressLabel = document.getElementById('progress-label');
+
+    const TOTAL_DECISIONS = DECISIONS.length + 2; // + velocidad + física
+
+    function decidedCount() {
+      let n = 2; // los sliders siempre tienen valor
+      for (const d of DECISIONS) {
+        const v = state.choices[d.id];
+        if (d.multi ? (v && v.length) : v) n++;
+      }
+      return n;
+    }
+
+    function optionLabel(decisionId, optionId) {
+      const d = DECISIONS.find((x) => x.id === decisionId);
+      const o = d.options.find((x) => x.id === optionId);
+      return o ? o.label : '(sin definir)';
+    }
+
+    function buildPlan() {
+      const c = state.choices;
+      const pick = (id) => c[id] ? optionLabel(id, c[id]) : '— pendiente —';
+      const pickMulti = (id) => (c[id] && c[id].length)
+        ? c[id].map((o) => optionLabel(id, o)).join(', ')
+        : '— pendiente —';
+
+      return `# Plan — Auto Rojo 🏎️ (juego infantil)
+
+## Concepto
+Juego de manejo libre en HTML, CSS y JS. Una pista de autos con un autito
+controlado con las flechas del teclado. Para un nene de 7 años: divertido
+y simple de entender, pero con diseño prolijo y cuidado.
+
+## Decisiones de diseño
+- Indicador de cambios: ${pick('gears')}
+- Indicadores extra del tablero: ${pickMulti('indicators')}
+- Estilo visual: ${pick('style')}
+- Audio: ${pick('audio')}
+- Escenario: ${pick('scenario')}
+- Servidor: ${pick('server')} en localhost:8080
+- Velocidad máxima por defecto: ${state.speed} km/h (configurable en settings)
+- Física: nivel ${state.physics}/5 — ${PHYSICS_LABELS[state.physics][0].split('— ')[1]}
+
+## Requisitos confirmados
+- Manejo con flechas: acelerar, frenar/reversa, doblar
+- Bocina con BARRA ESPACIADORA, luces con L (toggle)
+- HUD moderno con cuentakilómetros total + parcial reseteable
+- En pantalla solo el engranaje ⚙️; la ayuda de controles, la velocidad
+  máxima y el modo derrape viven dentro del diálogo de settings
+- Derrape configurable: ON/OFF en settings, arranca en "conducción
+  firme" (OFF) por defecto
+- El auto carga NAFTA (no batería)
+- Pits estilo F1: calle de un solo carril paralela a la pista principal,
+  con UN solo surtidor de nafta; el auto carga al detenerse al lado
+- Animación de carga sutil (surtidor simpático; sin estrellas ni efectos locos)
+- Fix: el puntaje de derrape NO debe verse en modo "conducción firme"
+
+## Fases de implementación
+1. Base: pista + escenario + autito con física nivel ${state.physics}/5
+2. HUD: velocímetro, cuentakilómetros doble e indicadores elegidos
+3. Interacción: bocina, luces, sonido de motor
+4. Pits: calle paralela, surtidor de nafta y lógica de carga de combustible
+5. Settings: diálogo con engranaje, controles, velocidad máxima y derrape ON/OFF
+6. Server (localhost:8080) + pulido final y prueba de jugabilidad
+`;
+    }
+
+    function renderPlan() {
+      planOutput.textContent = buildPlan();
+      const n = decidedCount();
+      progressLabel.textContent = `${n} / ${TOTAL_DECISIONS} decisiones`;
+      progressFill.style.width = `${(n / TOTAL_DECISIONS) * 100}%`;
+      if (n === TOTAL_DECISIONS) {
+        planStatus.textContent = '✓ Plan completo — listo para copiar y construir';
+        planStatus.classList.add('ready');
+      } else {
+        planStatus.textContent = `Faltan ${TOTAL_DECISIONS - n} decisiones para completar el plan.`;
+        planStatus.classList.remove('ready');
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Acciones
+    // ------------------------------------------------------------------
+    document.getElementById('copy-btn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(buildPlan());
+        btn.textContent = '¡Copiado! ✓';
+      } catch (err) {
+        // Fallback para contextos sin clipboard API
+        const ta = document.createElement('textarea');
+        ta.value = buildPlan();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        btn.textContent = '¡Copiado! ✓';
+      }
+      setTimeout(() => { btn.textContent = 'Copiar plan'; }, 2000);
+    });
+
+    document.getElementById('download-btn').addEventListener('click', () => {
+      const blob = new Blob([buildPlan()], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'plan-auto-rojo.md';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      if (!confirm('¿Borrar todas las decisiones y arrancar de cero?')) return;
+      state = defaultState();
+      saveState();
+      speedRange.value = state.speed;
+      physicsRange.value = state.physics;
+      renderDecisions();
+      syncSliders();
+      renderPlan();
+    });
+
+    // ------------------------------------------------------------------
+    renderDecisions();
+    syncSliders();
+    renderPlan();
+  </script>
+</body>
+</html>

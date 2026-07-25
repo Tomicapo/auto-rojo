@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="120" viewBox="0 0 60 120">
+  <!-- Autito rojo visto desde arriba, apuntando hacia arriba -->
+  <g>
+    <!-- Ruedas -->
+    <rect x="2" y="16" width="10" height="24" rx="4" fill="#1a1a1a"/>
+    <rect x="48" y="16" width="10" height="24" rx="4" fill="#1a1a1a"/>
+    <rect x="2" y="80" width="10" height="24" rx="4" fill="#1a1a1a"/>
+    <rect x="48" y="80" width="10" height="24" rx="4" fill="#1a1a1a"/>
+    <!-- Carrocería -->
+    <path d="M30 2 C45 2 52 14 52 30 L52 96 C52 110 44 118 30 118 C16 118 8 110 8 96 L8 30 C8 14 15 2 30 2 Z" fill="#e3170a"/>
+    <path d="M30 6 C42 6 48 16 48 30 L48 94 C48 106 41 114 30 114 C19 114 12 106 12 94 L12 30 C12 16 18 6 30 6 Z" fill="#ff4136"/>
+    <!-- Parabrisas y luneta -->
+    <path d="M16 34 C16 28 22 24 30 24 C38 24 44 28 44 34 L42 48 L18 48 Z" fill="#aee3f5"/>
+    <path d="M18 86 L42 86 L44 98 C44 104 38 108 30 108 C22 108 16 104 16 98 Z" fill="#aee3f5"/>
+    <!-- Techo -->
+    <rect x="16" y="50" width="28" height="34" rx="8" fill="#c81e12"/>
+    <!-- Faros delanteros -->
+    <rect x="14" y="4" width="10" height="6" rx="3" fill="#ffe97a"/>
+    <rect x="36" y="4" width="10" height="6" rx="3" fill="#ffe97a"/>
+    <!-- Luces traseras -->
+    <rect x="14" y="111" width="10" height="5" rx="2.5" fill="#7a0c04"/>
+    <rect x="36" y="111" width="10" height="5" rx="2.5" fill="#7a0c04"/>
+  </g>
+</svg>
