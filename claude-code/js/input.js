@@ -1,9 +1,12 @@
 'use strict';
 
-// Teclado: flechas, bocina, luces y motor.
+// Teclado: flechas, freno de mano, bocina, luces y motor.
 
-const keys = { up: false, down: false, left: false, right: false, space: false };
-const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'space' };
+const keys = { up: false, down: false, left: false, right: false, hand: false, horn: false };
+const KEYMAP = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  ' ': 'hand', b: 'horn', B: 'horn',
+};
 
 window.addEventListener('keydown', (e) => {
   if (settingsDialog.open) return;
@@ -11,7 +14,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key in KEYMAP) {
     e.preventDefault();
     const k = KEYMAP[e.key];
-    if (k === 'space' && !keys.space) startHorn();
+    if (k === 'horn' && !keys.horn) startHorn();
     if (k === 'down' && !keys.down) {
       const spd = car.vx * Math.cos(car.h) + car.vy * Math.sin(car.h);
       brakingDown = spd > 0.01;
@@ -34,7 +37,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   if (e.key in KEYMAP) {
     const k = KEYMAP[e.key];
-    if (k === 'space') stopHorn();
+    if (k === 'horn') stopHorn();
     if (k === 'down') brakingDown = false;
     if (k === 'up')   brakingUp   = false;
     keys[k] = false;

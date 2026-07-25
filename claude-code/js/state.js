@@ -22,7 +22,7 @@ try {
   hasStoredProgress = localStorage.getItem('ar-progress') !== null;
 } catch (e) { /* sin storage */ }
 
-const settings = store.get('ar-settings', { maxSpeed: 130, drift: false, volMotor: 30, volFx: 70 });
+const settings = store.get('ar-settings', { maxSpeed: 130, drift: false, volMotor: 30, volFx: 70, voz: true });
 const saved = store.get('ar-progress', { total: 0, trip: 0, fuel: 100 });
 
 const car = { x: 0, y: 0, h: Math.PI, vx: 0, vy: 0 };
@@ -31,6 +31,7 @@ let fuel = saved.fuel;
 let odoTotal = saved.total;  // metros
 let odoTrip = saved.trip;    // metros
 let driftScore = 0;
+let slipLat = 0;      // deslizamiento lateral del último frame (lo usan las huellas)
 let gear = 'P';
 let stillTime = 2;
 let engineOn = true;  // el valor inicial real sale de CFG.inicio en start()

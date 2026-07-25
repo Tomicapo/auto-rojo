@@ -14,6 +14,7 @@ const el = {
   driftChip: document.getElementById('drift-chip'),
   driftScore: document.getElementById('drift-score'),
   lightsChip: document.getElementById('lights-chip'),
+  handChip: document.getElementById('hand-chip'),
   lapWidget: document.getElementById('lap-widget'),
   lapNum: document.getElementById('lap-num'),
 };
@@ -28,6 +29,7 @@ function updateHUD() {
   el.driftChip.hidden = !settings.drift; // en modo firme no se muestra el puntaje
   el.driftScore.textContent = Math.floor(driftScore);
   el.lightsChip.classList.toggle('on', lightsOn);
+  el.handChip.classList.toggle('on', keys.hand);
 }
 
 document.getElementById('trip-reset').addEventListener('click', (e) => {
@@ -65,6 +67,15 @@ maxSpeedInput.addEventListener('input', () => {
 driftToggle.addEventListener('change', () => {
   settings.drift = driftToggle.checked;
   store.set('ar-settings', settings);
+});
+
+const voiceToggle = document.getElementById('voice-toggle');
+voiceToggle.checked = settings.voz;
+
+voiceToggle.addEventListener('change', () => {
+  settings.voz = voiceToggle.checked;
+  store.set('ar-settings', settings);
+  if (settings.voz) speak('¡Hola! Vamos a manejar'); // muestra de cómo suena
 });
 
 // Volúmenes: motor y efectos por separado

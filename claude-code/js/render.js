@@ -6,6 +6,55 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
+// ---------- Huellas de derrape ----------
+// Van en su propia capa (entre el fondo y el auto) para poder desvanecerlas
+// solas: si se pintaran sobre bg habría que repintar el pasto entero.
+const marks = document.createElement('canvas');
+let lastWheels = null; // dónde estaban las ruedas traseras el frame anterior
+let lastFadeT = 0;
+
+// Ruedas traseras en coordenadas del mundo: [xIzq, yIzq, xDer, yDer]
+function rearWheels() {
+  const c = Math.cos(car.h), s = Math.sin(car.h);
+  const bx = car.x - c * CAR_H * 0.3, by = car.y - s * CAR_H * 0.3; // eje trasero
+  const ox = -s * CAR_W * 0.38, oy = c * CAR_W * 0.38;              // media trocha
+  return [bx - ox, by - oy, bx + ox, by + oy];
+}
+
+function updateSkidMarks() {
+  const HU = CFG.huellas;
+  const m = marks.getContext('2d');
+
+  // Desvanecido: destination-out le come opacidad solo a esta capa, así la
+  // pista no termina toda negra después de un rato de derrapes.
+  if (t - lastFadeT > HU.desvanecerCadaSeg) {
+    m.globalCompositeOperation = 'destination-out';
+    m.fillStyle = `rgba(0, 0, 0, ${HU.desvanecerCantidad})`;
+    m.fillRect(0, 0, marks.width, marks.height);
+    m.globalCompositeOperation = 'source-over';
+    lastFadeT = t;
+  }
+
+  const w = rearWheels();
+  const slip = Math.abs(slipLat);
+  if (lastWheels && slip > HU.umbralSlipPxF) {
+    const alpha = Math.min(1, (slip - HU.umbralSlipPxF) / HU.umbralSlipPxF) * HU.opacidadMax;
+    // Goma quemada en el asfalto, tierra levantada en el pasto
+    m.strokeStyle = onRoad(car.x, car.y)
+      ? `rgba(26, 26, 34, ${alpha})`
+      : `rgba(124, 92, 52, ${alpha})`;
+    m.lineWidth = HU.anchoPx;
+    m.lineCap = 'round';
+    m.beginPath();
+    m.moveTo(lastWheels[0], lastWheels[1]);
+    m.lineTo(w[0], w[1]);
+    m.moveTo(lastWheels[2], lastWheels[3]);
+    m.lineTo(w[2], w[3]);
+    m.stroke();
+  }
+  lastWheels = w;
+}
+
 // ---------- Nubes (animadas) ----------
 const clouds = [
   { x: 220, y: 58, s: 1.0, v: 0.10 },
@@ -150,8 +199,8 @@ function drawCar() {
     ctx.fill();
   }
 
-  // Luces de freno
-  if (keys.down && displaySpeed > 0.3) {
+  // Luces de freno (también con el freno de mano)
+  if ((keys.down || keys.hand) && displaySpeed > 0.3) {
     ctx.fillStyle = 'rgba(255, 60, 60, 0.95)';
     ctx.beginPath();
     ctx.arc(-6.5, 22, 3, 0, Math.PI * 2);
@@ -162,7 +211,7 @@ function drawCar() {
   ctx.restore();
 
   // Globito de bocina
-  if (keys.space) {
+  if (keys.horn) {
     const bx = car.x + 30, by = car.y - 38;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
     roundRect(ctx, bx - 8, by - 14, 64, 26, 13);

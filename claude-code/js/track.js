@@ -50,6 +50,11 @@ function layout() {
   bg.height = H;
   paintBackground();
 
+  // Redimensionar borra las huellas: arrancamos el trazo de cero
+  marks.width = W;
+  marks.height = H;
+  lastWheels = null;
+
   car.x = Math.min(Math.max(car.x, 40), W - 40);
   car.y = Math.min(Math.max(car.y, 40), H - 40);
 }

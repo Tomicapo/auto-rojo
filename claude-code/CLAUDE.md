@@ -20,9 +20,9 @@ Scripts clásicos sin bundler, framework ni build step. **No hay ES modules** (`
 | `js/utils.js` | Constantes de conversión + helpers puros (`mulberry32`, `roundRect`) |
 | `js/config-loader.js` | `DEFAULT_CFG` (respaldo), merge y hot-reload de config.js |
 | `js/state.js` | **Todo el estado mutable compartido** (`car`, `fuel`, `gear`, `settings`…) + persistencia |
-| `js/audio.js` | WebAudio sintetizado |
+| `js/audio.js` | WebAudio sintetizado + voz (`speak()`) |
 | `js/track.js` | Geometría de pista/pits (`layout()`, `onRoad()`) y pintado del fondo estático |
-| `js/render.js` | Canvas visible (`canvas`/`ctx`): auto, surtidor, nubes |
+| `js/render.js` | Canvas visible (`canvas`/`ctx`): auto, surtidor, nubes, huellas de derrape |
 | `js/hud.js` | Tablero DOM y diálogo de configuración |
 | `js/input.js` | Teclado (`keys`, `releaseKeys()`) |
 | `js/game.js` | Física (`update()`), vueltas, arranque (`start()`) y loop |
@@ -35,19 +35,32 @@ El estado compartido vive en `state.js`; los demás archivos lo leen y asignan d
 
 **Por qué `window.GAME_CONFIG` y no `fetch`:** `fetch` de archivos locales está bloqueado en `file://`, así que la config se expone como global vía `<script>`. `DEFAULT_CFG` en `config-loader.js` es el respaldo si `config.js` falta o está roto.
 
-### Dos canvas
+### Tres canvas
 
-- **`bg` (offscreen canvas):** el fondo estático (pasto, asfalto, pianitos, árboles, sol, flores). Se repinta solo en `layout()` — cuando la ventana cambia de tamaño. El mismo PRNG con seed fija (`mulberry32(42)`) garantiza que el paisaje sea idéntico en cada repintada.
-- **`#game` (canvas visible):** se limpia y redibuja cada frame con `ctx.drawImage(bg, 0, 0)` + surtidor + auto + nubes + HUD.
+- **`bg` (offscreen):** el fondo estático (pasto, asfalto, pianitos, árboles, sol, flores). Se repinta solo en `layout()` — cuando la ventana cambia de tamaño. El mismo PRNG con seed fija (`mulberry32(42)`) garantiza que el paisaje sea idéntico en cada repintada.
+- **`marks` (offscreen):** las huellas de derrape, en capa aparte para poder desvanecerlas con `destination-out` sin tocar el fondo. Se dibuja entre `bg` y el auto.
+- **`#game` (canvas visible):** se limpia y redibuja cada frame con `ctx.drawImage(bg, 0, 0)` + huellas + surtidor + auto + nubes + HUD.
+
+### Huellas de derrape
+
+`updateSkidMarks()` (render.js) pinta un segmento por rueda trasera cuando el deslizamiento lateral del frame (`slipLat`, que asigna `update()`) supera `CFG.huellas.umbralSlipPxF`: goma negra sobre el asfalto, tierra sobre el pasto. En modo firme el agarre mata el lateral rápido y solo marca en curvas rápidas; en modo derrape marca siempre. La capa se desvanece de a poco (`desvanecerCadaSeg` / `desvanecerCantidad`) y se borra entera en cada `layout()`.
+
+### Voz
+
+`speak()` (audio.js) usa `speechSynthesis` del browser: sin archivos, anda en `file://` y sin internet. Elige la voz castellana disponible más cercana a es-AR y respeta el volumen de efectos. Se apaga con el toggle **Voz** de configuración (`settings.voz`). Hoy solo avisa "¡Tanque lleno!".
 
 ### Física (`update(dt)`)
 
 `dt` está normalizado a 60 FPS (`Math.min((ms / (1000/60)), 3)`). La velocidad se descompone en componente **forward** (`fSpd`) y **lateral** (`lat`); el agarre lateral elimina el lateral cada frame. La pista es un rectángulo redondeado (SDF: `insideRR`); la función `onRoad` cubre también el carril de pits y sus ramas diagonales.
 
+**Ojo con la recomposición:** al final de `update()` la velocidad se rearma con el rumbo **anterior** al giro (`cos`/`sin`, no el `car.h` recién actualizado). Eso es lo que hace que exista el deslizamiento lateral: la velocidad conserva su dirección en el mundo y el rumbo nuevo recién se nota en la descomposición del próximo frame. Si se recompone con el rumbo ya girado, el vector velocidad rota rígido con el auto, `lat` queda siempre en 0 y desaparecen el derrape y las huellas.
+
+El **freno de mano** (`keys.hand`, barra espaciadora) frena menos que el pedal (`CFG.frenoMano.frenadoPxF`) pero multiplica el agarre lateral por `factorAgarre`, así que suelta el tren trasero y hace derrapar incluso en modo firme. Detenido, deja la caja en `P` al instante.
+
 ### Persistencia
 
 `localStorage`:
-- `ar-settings` → `{ maxSpeed, drift, volMotor, volFx }` (preferencias del jugador)
+- `ar-settings` → `{ maxSpeed, drift, volMotor, volFx, voz }` (preferencias del jugador)
 - `ar-progress` → `{ total, trip, fuel }` (odómetros y nafta, guardado cada 3 s y en `beforeunload`)
 
 ### Audio

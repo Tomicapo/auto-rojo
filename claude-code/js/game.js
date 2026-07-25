@@ -46,6 +46,10 @@ function update(dt) {
   } else {
     fSpd -= Math.sign(fSpd) * Math.min(Math.abs(fSpd), F.rozamientoRodadura * dt); // rodadura
   }
+  // Freno de mano: traba las ruedas de atrás. Frena menos que el freno de
+  // pedal, pero suelta el tren trasero (el agarre lateral se aplica más abajo)
+  const FM = CFG.frenoMano;
+  if (keys.hand) fSpd -= Math.sign(fSpd) * Math.min(Math.abs(fSpd), FM.frenadoPxF * dt);
   // Por encima del máximo de la superficie (entrar al pasto, bajar la
   // velocidad máxima en settings) el auto decae gradualmente, no de golpe
   if (fSpd > effMax) fSpd = Math.max(effMax, fSpd - F.desaceleracionExcesoPxF * dt);
@@ -60,17 +64,22 @@ function update(dt) {
   }
 
   // Agarre lateral: firme mata el deslizamiento, derrape lo deja vivir
-  const grip = (settings.drift ? F.agarreLateralDerrape : F.agarreLateralFirme) * (road ? 1 : GR.factorAgarre);
+  const grip = (settings.drift ? F.agarreLateralDerrape : F.agarreLateralFirme)
+    * (road ? 1 : GR.factorAgarre)
+    * (keys.hand ? FM.factorAgarre : 1);
   lat *= Math.max(0, 1 - grip * dt);
   if (Math.abs(lat) < 0.01) lat = 0;
+  slipLat = lat; // lo leen las huellas al dibujar
   if (settings.drift && Math.abs(lat) > CFG.derrape.umbralSlipPxF) {
     driftScore += Math.abs(lat) * dt * CFG.derrape.puntosPorSlip;
   }
 
-  // Recomponemos y movemos
-  const c2 = Math.cos(car.h), s2 = Math.sin(car.h);
-  car.vx = c2 * fSpd - s2 * lat;
-  car.vy = s2 * fSpd + c2 * lat;
+  // Recomponemos y movemos. Va con el rumbo VIEJO (cos/sin), no con el que
+  // acaba de girar: la velocidad conserva su dirección en el mundo, eso es la
+  // inercia. El rumbo nuevo se nota en el próximo frame, cuando la
+  // descomposición da un lateral distinto de cero — eso es el derrape.
+  car.vx = cos * fSpd - sin * lat;
+  car.vy = sin * fSpd + cos * lat;
   car.x += car.vx * dt;
   car.y += car.vy * dt;
 
@@ -103,6 +112,7 @@ function update(dt) {
     if (t - lastGlug > N.segundosEntreGlugs) { blip(620 + fuel * 3, 0.08, 0.04); lastGlug = t; }
     if (fuel >= 100) {
       dingFull();
+      speak('¡Tanque lleno!');
       fullMsgUntil = t + N.segundosCartelLleno;
       fullLatch = true;
       refueling = false;
@@ -115,7 +125,8 @@ function update(dt) {
     gear = Math.abs(fSpd) < CJ.umbralMovimientoPxF ? 'P' : 'N';
   } else if (Math.abs(fSpd) < CJ.umbralMovimientoPxF && !keys.up && !keys.down) {
     stillTime += dtSec;
-    gear = stillTime > CJ.segundosHastaP ? 'P' : 'N';
+    // Con el freno de mano puesto queda en P al toque: para eso sirve
+    gear = (keys.hand || stillTime > CJ.segundosHastaP) ? 'P' : 'N';
   } else {
     stillTime = 0;
     gear = fSpd < -CJ.umbralReversaPxF ? 'R' : 'D';
@@ -181,6 +192,8 @@ function loop(time) {
   checkLap();
 
   ctx.drawImage(bg, 0, 0);
+  updateSkidMarks();
+  ctx.drawImage(marks, 0, 0);
   drawPump();
   drawCar();
   drawClouds(dt);

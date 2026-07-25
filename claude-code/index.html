@@ -52,6 +52,7 @@
       </div>
 
       <div class="hud__chips">
+        <span class="chip chip--hand" id="hand-chip">🖐️ freno</span>
         <span class="chip" id="lights-chip">💡 luces</span>
         <span class="chip chip--drift" id="drift-chip" hidden>✨ derrape <b id="drift-score">0</b></span>
       </div>
@@ -80,6 +81,17 @@
         </label>
       </div>
 
+      <div class="setting setting--row">
+        <div>
+          <label for="voice-toggle"><strong>Voz</strong></label>
+          <small>El juego avisa hablando 🗣️</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="voice-toggle" />
+          <span></span>
+        </label>
+      </div>
+
       <div class="setting">
         <div class="setting__head">
           <label for="vol-motor">Volumen del motor 🔊</label>
@@ -102,7 +114,8 @@
         <li><kbd>⬆️</kbd> acelerar</li>
         <li><kbd>⬇️</kbd> frenar / marcha atrás</li>
         <li><kbd>⬅️</kbd> <kbd>➡️</kbd> doblar</li>
-        <li><kbd>ESPACIO</kbd> bocina 📯</li>
+        <li><kbd>ESPACIO</kbd> freno de mano 🖐️ — traba las ruedas de atrás y el auto derrapa</li>
+        <li><kbd>B</kbd> bocina 📯</li>
         <li><kbd>L</kbd> luces 💡</li>
         <li><kbd>M</kbd> encender / apagar motor 🔑</li>
       </ul>

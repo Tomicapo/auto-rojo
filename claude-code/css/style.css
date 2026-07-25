@@ -1,11 +1,19 @@
 :root {
   --ink: #3F435E;
   --ink-soft: #8C90AC;
-  --panel: rgba(255, 255, 255, 0.94);
   --pink: #F25C78;
   --pink-deep: #D94A66;
   --mint: #3CB36A;
   --line: #DDE2EF;
+
+  /* Tablero: gris oscuro de auto de verdad + rojo y amarillo Ferrari */
+  --dash: #2C3036;
+  --dash-deep: #16181C;
+  --dash-edge: rgba(255, 255, 255, 0.09);
+  --dash-dim: #8B919E;
+  --chrome: #4C525C;
+  --rosso: #D8001F;
+  --giallo: #FFE500;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -48,13 +56,15 @@ body {
   position: absolute;
   top: 14px;
   left: 14px;
-  background: var(--panel);
+  background: rgba(22, 24, 28, 0.86);
+  color: #fff;
   backdrop-filter: blur(6px);
   padding: 8px 18px;
-  border-radius: 9999px;
+  border-left: 4px solid var(--rosso);
+  border-radius: 0 10px 10px 0;
   font-weight: 900;
   font-size: 1.05rem;
-  box-shadow: 0 4px 14px rgba(90, 94, 120, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
 #settings-btn {
@@ -65,11 +75,11 @@ body {
   height: 46px;
   border-radius: 50%;
   border: none;
-  background: var(--panel);
+  background: rgba(22, 24, 28, 0.86);
   backdrop-filter: blur(6px);
   font-size: 1.35rem;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(90, 94, 120, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--dash-edge);
   transition: transform 0.15s ease;
 }
 
@@ -83,9 +93,9 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  background: rgba(15, 15, 30, 0.82);
+  background: rgba(22, 24, 28, 0.86);
   backdrop-filter: blur(6px);
-  border-left: 4px solid #E8002D;
+  border-left: 4px solid var(--rosso);
   border-radius: 0 10px 10px 0;
   padding: 7px 18px 7px 12px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
@@ -109,7 +119,7 @@ body {
 }
 
 .lap-widget.lap--flash {
-  background: rgba(232, 0, 45, 0.75);
+  background: rgba(216, 0, 31, 0.8);
 }
 
 /* ---------- HUD ---------- */
@@ -120,12 +130,24 @@ body {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 22px;
-  background: var(--panel);
-  backdrop-filter: blur(8px);
-  border-radius: 22px;
-  padding: 12px 24px;
-  box-shadow: 0 8px 26px rgba(90, 94, 120, 0.18);
+  gap: 18px;
+  color: #fff;
+  /* Trama de fibra de carbono sobre el gris del tablero */
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, var(--dash) 0%, var(--dash-deep) 100%);
+  border-radius: 18px;
+  padding: 12px 22px;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 0 0 1px var(--dash-edge);
+}
+
+/* Separadores entre los grupos del tablero, como las molduras de un cluster */
+.hud__speed, .hud__fuel {
+  border-left: 1px solid var(--dash-edge);
+  padding-left: 18px;
 }
 
 /* Llave de encendido */
@@ -134,10 +156,10 @@ body {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #EEF1F8;
+  background: #383D45;
   font-size: 1.3rem;
   cursor: pointer;
-  box-shadow: inset 0 0 0 2px var(--line);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
   transition: all 0.15s ease;
   flex: none;
 }
@@ -145,13 +167,13 @@ body {
 .key-btn:not(.on) { animation: pulse-key 1.6s infinite; }
 
 .key-btn.on {
-  background: #DFF5E7;
-  box-shadow: inset 0 0 0 2px var(--mint), 0 0 14px rgba(60, 179, 106, 0.55);
+  background: rgba(216, 0, 31, 0.28);
+  box-shadow: inset 0 0 0 2px var(--rosso), 0 0 16px rgba(216, 0, 31, 0.55);
   animation: none;
 }
 
 @keyframes pulse-key {
-  50% { transform: scale(1.09); background: #FFE9EE; }
+  50% { transform: scale(1.09); background: #4A505A; }
 }
 
 /* Caja PRND */
@@ -168,14 +190,15 @@ body {
   text-align: center;
   font-weight: 900;
   font-size: 0.78rem;
-  border-radius: 7px;
-  color: #C3C6D8;
+  border-radius: 6px;
+  color: #626977;
   transition: all 0.15s ease;
 }
 
 .hud__gear span.active {
-  background: var(--pink);
+  background: var(--rosso);
   color: #fff;
+  box-shadow: 0 0 12px rgba(216, 0, 31, 0.6);
 }
 
 /* Velocímetro + odómetros */
@@ -192,7 +215,7 @@ body {
 .speed__value small {
   font-size: 0.8rem;
   font-weight: 800;
-  color: var(--ink-soft);
+  color: var(--dash-dim);
 }
 
 .hud__odos {
@@ -200,30 +223,30 @@ body {
   gap: 14px;
   font-size: 0.66rem;
   font-weight: 800;
-  color: var(--ink-soft);
+  color: var(--dash-dim);
   margin-top: 5px;
   align-items: center;
 }
 
 .hud__odos b {
-  color: var(--ink);
+  color: #E7EAF0;
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
 
 #trip-reset {
   border: none;
-  background: #EEF1F8;
+  background: #3A3F49;
   border-radius: 50%;
   width: 20px;
   height: 20px;
   cursor: pointer;
-  color: var(--ink);
+  color: #D6DAE3;
   font-size: 0.75rem;
   vertical-align: middle;
 }
 
-#trip-reset:hover { background: var(--line); }
+#trip-reset:hover { background: var(--chrome); }
 
 /* Aguja de nafta */
 .gauge {
@@ -235,18 +258,40 @@ body {
 .gauge__label {
   font-size: 0.65rem;
   font-weight: 900;
-  color: var(--ink-soft);
+  color: var(--dash-dim);
 }
 
+/* Reloj de nafta: fondo oscuro, marquitas en el borde, franja roja en la
+   reserva y aro cromado — como el de un tablero de verdad. */
 .gauge__dial {
-  width: 76px;
-  height: 41px;
-  border-radius: 76px 76px 0 0;
-  background: linear-gradient(#FFFFFF, #F4F6FB);
-  border: 3px solid var(--line);
-  border-bottom: none;
+  width: 78px;
+  height: 42px;
+  border-radius: 78px 78px 0 0;
   position: relative;
   overflow: hidden;
+  background:
+    repeating-conic-gradient(from -52deg at 50% 100%,
+      rgba(255, 255, 255, 0.5) 0 1.4deg, transparent 1.4deg 13deg),
+    conic-gradient(from -52deg at 50% 100%,
+      rgba(216, 0, 31, 0.55) 0 14deg, transparent 14deg),
+    radial-gradient(circle at 50% 100%, #343841 0%, #1B1D22 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 0 3px var(--chrome),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Tapa el centro: las marquitas quedan solo en el anillo exterior */
+.gauge__dial::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 56px;
+  height: 29px;
+  border-radius: 56px 56px 0 0;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 50% 100%, #2C3038 0%, #191B1F 100%);
 }
 
 .gauge__dial::after {
@@ -256,7 +301,7 @@ body {
   bottom: -5px;
   width: 11px;
   height: 11px;
-  background: var(--ink);
+  background: linear-gradient(#D3D8E0, #8D939E);
   border-radius: 50%;
   transform: translateX(-50%);
 }
@@ -265,13 +310,14 @@ body {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 4px;
-  height: 32px;
-  background: #F45B69;
-  border-radius: 4px;
+  width: 3px;
+  height: 33px;
+  background: linear-gradient(#FF3B2F, #B80019);
+  border-radius: 3px;
   transform-origin: bottom center;
   transform: translateX(-50%) rotate(52deg);
   transition: transform 0.25s ease;
+  box-shadow: 0 0 6px rgba(255, 59, 47, 0.45);
 }
 
 .fuel__row {
@@ -287,12 +333,13 @@ body {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--line);
+  background: #3E434D;
   display: inline-block;
 }
 
 .reserve.on {
-  background: #FF5C5C;
+  background: #FF4438;
+  box-shadow: 0 0 10px rgba(255, 68, 56, 0.8);
   animation: blink 1s infinite;
 }
 
@@ -306,23 +353,33 @@ body {
 }
 
 .chip {
-  background: #EEF1F8;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--dash-edge);
   border-radius: 9999px;
   padding: 4px 13px;
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--ink-soft);
+  color: #6E7583;
   transition: all 0.15s ease;
 }
 
 .chip.on {
-  background: #FFF3C2;
-  color: #B98A3B;
+  background: rgba(255, 229, 0, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 229, 0, 0.4);
+  color: var(--giallo);
 }
 
 .chip--drift {
-  background: #FFE9F0;
-  color: #E5739B;
+  background: rgba(216, 0, 31, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(216, 0, 31, 0.45);
+  color: #FF8A97;
+}
+
+/* Testigo del freno de mano: rojo, como el de un auto de verdad */
+.chip--hand.on {
+  background: rgba(216, 0, 31, 0.28);
+  box-shadow: inset 0 0 0 1px var(--rosso), 0 0 12px rgba(216, 0, 31, 0.45);
+  color: #FF6B7A;
 }
 
 .chip--drift b { font-variant-numeric: tabular-nums; }

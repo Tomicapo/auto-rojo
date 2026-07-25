@@ -118,6 +118,42 @@ function blip(freq, dur = 0.09, vol = 0.06, type = 'sine') {
 
 function clickSound() { blip(1400, 0.05, 0.05, 'square'); }
 
+// ---------- Voz ----------
+// speechSynthesis viene en el browser: no hay archivos que bajar y funciona
+// en file:// y sin internet. Sirve para los avisos importantes, porque a los
+// 6 años se escucha mucho mejor de lo que se lee.
+const TTS = window.speechSynthesis || null;
+let chosenVoice = null;
+
+function pickVoice() {
+  if (!TTS) return null;
+  if (chosenVoice) return chosenVoice;
+  const voices = TTS.getVoices(); // puede venir vacío hasta que el browser las carga
+  const prefer = ['es-ar', 'es-419', 'es-mx', 'es-us', 'es-es', 'es'];
+  for (const p of prefer) {
+    const v = voices.find((x) => x.lang && x.lang.replace('_', '-').toLowerCase().startsWith(p));
+    if (v) { chosenVoice = v; return v; }
+  }
+  return null;
+}
+
+if (TTS) TTS.onvoiceschanged = () => { chosenVoice = null; pickVoice(); };
+
+function speak(text) {
+  if (!TTS || !settings.voz) return;
+  const vol = fxVol();
+  if (vol <= 0.02) return; // con los efectos en silencio tampoco habla
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if (v) u.voice = v;
+  u.lang = (v && v.lang) || 'es-AR';
+  u.rate = CFG.audio.vozVelocidad;
+  u.pitch = CFG.audio.vozTono;
+  u.volume = vol;
+  if (TTS.speaking) TTS.cancel(); // que no se encimen dos avisos
+  TTS.speak(u);
+}
+
 function dingFull() {
   blip(CFG.audio.dingNotas[0], 0.12, 0.07);
   if (!AC) return;

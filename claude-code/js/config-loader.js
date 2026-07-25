@@ -23,6 +23,11 @@ const DEFAULT_CFG = {
   },
   pasto: { factorVelocidadMax: 0.45, factorAceleracion: 0.7, factorAgarre: 0.55 },
   derrape: { umbralSlipPxF: 0.7, puntosPorSlip: 1.2 },
+  frenoMano: { frenadoPxF: 0.02, factorAgarre: 0.22 },
+  huellas: {
+    umbralSlipPxF: 0.3, opacidadMax: 0.55, anchoPx: 4,
+    desvanecerCadaSeg: 0.6, desvanecerCantidad: 0.04,
+  },
   caja: { segundosHastaP: 1.5, umbralMovimientoPxF: 0.12, umbralReversaPxF: 0.05 },
   nafta: {
     consumoRalentiPorFrame: 0.0009, consumoAceleradorPorFrame: 0.0055,
@@ -45,6 +50,7 @@ const DEFAULT_CFG = {
     motorFrecuenciaBase: 65, motorFrecuenciaPorCambio: 12,
     motorRangoFrecuencia: 75, motorFrecuenciaTosido: 55,
     bocinaNotas: [523, 659], dingNotas: [880, 1318],
+    vozVelocidad: 0.95, vozTono: 1.1,
   },
 };
 
