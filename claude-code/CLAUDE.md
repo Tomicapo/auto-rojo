@@ -140,6 +140,8 @@ Como la de un circuito real, todo en `paintPits()` (track.js): carril recto para
 
 `layout()` recalcula todas las dimensiones al resize. Las variables globales `OUTER_RX/RY`, `INNER_RX/RY`, `CORNER_R`, `CORNER_R_IN` y el objeto `PIT` se derivan de `CFG.pista` y `CFG.pits`. Cualquier cambio de geometría en config.js dispara `layout()` desde el hot-reload.
 
+**El auto se reubica relativo a la pista:** antes de recalcular, `trackCoords()` describe su posición con la geometría vieja (tramo de la línea central, avance en ese tramo y distancia lateral proporcional al ancho de la pista; en el carril de pits y el playón, en px desde el box, porque sus anchos no dependen de la pantalla) y `trackPoint()` lo vuelve a píxeles con la nueva. Rumbo y velocidad no se tocan: cae en el mismo tramo con la misma tangente, del mismo lado de `CX` y `CY` (el conteo de vueltas no se entera), y un auto parado en el surtidor sigue ahí. Sin esto, el auto quedaba en los mismos píxeles de pantalla y caía en cualquier lado. Las chispas se borran, igual que las huellas.
+
 ## Editar la config
 
 Modificar `js/config.js` y guardar — el juego lo toma en ~2 segundos sin recargar. Las unidades están documentadas en el comentario al tope de ese archivo (`Px`, `PxF`, `Kmh`).

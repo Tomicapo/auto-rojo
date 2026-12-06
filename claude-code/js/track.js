@@ -13,6 +13,9 @@ const PIT = {};
 const bg = document.createElement('canvas');
 
 function layout() {
+  // El auto se guarda relativo a la pista vieja y se reubica en la nueva
+  const carPos = CX === undefined ? null : trackCoords(car.x, car.y);
+
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
 
@@ -88,9 +91,71 @@ function layout() {
   marks.width = W;
   marks.height = H;
   lastWheels = null;
+  sparks.length = 0; // quedarían flotando donde estaba el auto
 
+  if (carPos) [car.x, car.y] = trackPoint(carPos);
   car.x = Math.min(Math.max(car.x, 40), W - 40);
   car.y = Math.min(Math.max(car.y, 40), H - 40);
+}
+
+// ---------- Posición relativa a la pista (para el resize) ----------
+// trackCoords() describe un punto con la geometría actual y trackPoint() lo
+// vuelve a píxeles con la nueva. Rumbo y velocidad no se tocan: el punto cae
+// en el mismo tramo, con la misma tangente.
+// - Pista: tramo (recta o curva) del rectángulo de la línea central, cuánto se
+//   avanzó en él y la distancia a la central, proporcional al ancho de la
+//   pista. Fuera del asfalto se conservan los px que se pasó del borde.
+// - Carril de pits y playón: en px, porque sus anchos no dependen de la
+//   pantalla. El tramo recto del carril se mide desde el box (CX), así un
+//   auto parado en el surtidor sigue ahí.
+function trackCoords(x, y) {
+  if (x >= PIT.x1 && x <= PIT.x2 && y >= PIT.apronY && y <= PIT.y1) {
+    return { k: 'apron', dx: x - CX, dy: y - PIT.y1 };
+  }
+  if (y < PIT.trackIn && onPitLane(x, y)) {
+    let best = null;
+    for (let i = 1; i < PIT.path.length; i++) {
+      const [ax, ay] = PIT.path[i - 1], [bx, by] = PIT.path[i];
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+      const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (len * len)));
+      const d = Math.hypot(x - ax - f * dx, y - ay - f * dy);
+      if (!best || d < best.d) best = { d, i, f, lat: ((x - ax) * dy - (y - ay) * dx) / len };
+    }
+    return { k: 'pit', i: best.i, f: best.f, lat: best.lat, dx: x - CX };
+  }
+  const half = TRACK_W / 2, ax = MID_RX - MID_R, ay = MID_RY - MID_R;
+  const dx = x - CX, dy = y - CY;
+  const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+  const qx = Math.abs(dx) - ax, qy = Math.abs(dy) - ay;
+  if (qx > 0 && qy > 0) return { k: 'corner', sx, sy, a: Math.atan2(qy, qx), lat: Math.hypot(qx, qy) - MID_R, half };
+  if (qx > qy) return { k: 'side', sx, f: ay > 0 ? dy / ay : 0, lat: Math.abs(dx) - MID_RX, half };
+  return { k: 'end', sy, f: ax > 0 ? dx / ax : 0, lat: Math.abs(dy) - MID_RY, half };
+}
+
+function trackPoint(p) {
+  if (p.k === 'apron') {
+    return [Math.min(Math.max(CX + p.dx, PIT.x1), PIT.x2), PIT.y1 + p.dy];
+  }
+  if (p.k === 'pit') {
+    const i = Math.min(p.i, PIT.path.length - 1);
+    const [ax, ay] = PIT.path[i - 1], [bx, by] = PIT.path[i];
+    const len = Math.hypot(bx - ax, by - ay);
+    const nx = (by - ay) / len, ny = -(bx - ax) / len;
+    if (ax === PIT.x2 && bx === PIT.x1) { // recta del carril
+      return [Math.min(Math.max(CX + p.dx, PIT.x1), PIT.x2) + nx * p.lat, ay + ny * p.lat];
+    }
+    return [ax + p.f * (bx - ax) + nx * p.lat, ay + p.f * (by - ay) + ny * p.lat];
+  }
+  const half = TRACK_W / 2, ax = MID_RX - MID_R, ay = MID_RY - MID_R;
+  const lat = Math.abs(p.lat) <= p.half
+    ? p.lat * half / p.half
+    : Math.sign(p.lat) * (half + Math.abs(p.lat) - p.half);
+  if (p.k === 'corner') {
+    const r = Math.max(0, MID_R + lat);
+    return [CX + p.sx * (ax + Math.cos(p.a) * r), CY + p.sy * (ay + Math.sin(p.a) * r)];
+  }
+  if (p.k === 'side') return [CX + p.sx * Math.max(0, MID_RX + lat), CY + p.f * ay];
+  return [CX + p.f * ax, CY + p.sy * Math.max(0, MID_RY + lat)];
 }
 
 // ---------- Superficies ----------
