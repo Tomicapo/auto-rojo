@@ -116,8 +116,8 @@ function computeRaceLine() {
   const m = CFG.asistencia.margenLineaPx;
   RACE_RX = OUTER_RX - m;
   RACE_RY = OUTER_RY - m;
-  const fits = (r) => {
-    const ax = RACE_RX - r, ay = RACE_RY - r;
+  const fits = (r, rx = RACE_RX, ry = RACE_RY) => {
+    const ax = rx - r, ay = ry - r;
     for (let i = 0; i <= 30; i++) {
       const a = (i / 30) * Math.PI / 2;
       const x = CX + ax + r * Math.cos(a), y = CY + ay + r * Math.sin(a);
@@ -127,7 +127,17 @@ function computeRaceLine() {
     return true;
   };
   for (let r = Math.min(RACE_RX, RACE_RY); r >= MID_R; r -= 2) {
-    if (fits(r)) { RACE_R = r; return; }
+    if (fits(r)) {
+      RACE_R = r;
+      // Si el tope fue el ancho (los extremos son semicírculos), el arco
+      // todavía tiene lugar: se corre hacia adentro, con el mismo radio, hasta
+      // quedar a `m` de las esquinas de adentro, que son los vértices.
+      if (r === Math.min(RACE_RX, RACE_RY)) {
+        if (RACE_RX > RACE_RY) while (RACE_RX - 1 >= r && fits(r, RACE_RX - 1, RACE_RY)) RACE_RX -= 1;
+        else if (RACE_RY > RACE_RX) while (RACE_RY - 1 >= r && fits(r, RACE_RX, RACE_RY - 1)) RACE_RY -= 1;
+      }
+      return;
+    }
   }
   RACE_RX = MID_RX; RACE_RY = MID_RY; RACE_R = MID_R; // no entra: la central
 }

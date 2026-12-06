@@ -25,7 +25,7 @@ try {
 const settings = store.get('ar-settings', { maxSpeed: 130, drift: false, volMotor: 30, volFx: 70, voz: true, asistencia: false });
 const saved = store.get('ar-progress', { total: 0, trip: 0, fuel: 100 });
 
-const car = { x: 0, y: 0, h: Math.PI, vx: 0, vy: 0 };
+const car = { x: 0, y: 0, h: Math.PI, vx: 0, vy: 0, w: 0 }; // w: velocidad de giro propia (rad/frame), la del trompo
 
 let fuel = saved.fuel;
 let odoTotal = saved.total;  // metros
@@ -37,6 +37,8 @@ let sport = false; // palanca en S: la caja estira las marchas y el auto empuja 
 let gearNum = 0;  // marcha de la caja automática: 1–4 en D, 0 en P/R/N
 let rpm = 0;          // vueltas del motor (simuladas, para el tacómetro)
 let engineTemp = 0;   // temperatura del motor 0..1 (0.5 = mitad del reloj)
+let overheatT = 0;    // segundos que le faltan al motor recalentado para enfriarse (0 = no está recalentado)
+let overheatFrom = 0; // temperatura a la que se recalentó (de ahí baja la aguja)
 let turnSignal = null; // guiño puesto: 'L', 'R' o null
 let hazard = false;    // balizas: las dos flechas juntas
 let blinkOn = false;   // fase del relé de guiños y balizas (la comparten HUD y auto)
@@ -44,7 +46,7 @@ let turnSteered = false; // ya dobló hacia el lado del guiño (para apagarlo so
 let turnPhase = -1;      // fase del relé del guiño, para el clic-clac
 let sweepStart = -Infinity; // instante en que arrancó el barrido de agujas
 let stillTime = 2;
-let engineOn = true;  // el valor inicial real sale de CFG.inicio en start()
+let engineOn = false; // siempre arranca apagado
 let brakingDown = false; // 'abajo' presionado mientras iba hacia adelante → solo frena
 let brakingUp   = false; // 'arriba' presionado mientras iba hacia atrás  → solo frena
 let lights = 0; // 0 apagadas · 1 posición · 2 bajas · 3 altas (el inicial sale de CFG.inicio)

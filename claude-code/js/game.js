@@ -19,10 +19,11 @@ function update(dt) {
   const F = CFG.fisica, GR = CFG.pasto, N = CFG.nafta;
 
   // Asistencia al manejo: dobla sola, frena antes de las curvas y hace la
-  // parada en pits si se la mete en la entrada; sin derrape ni freno de mano
+  // parada en pits si se la mete en la entrada; sin modo derrape, pero el
+  // freno de mano suelta la cola igual y la asistencia corrige
   const assist = settings.asistencia;
   const drift = settings.drift && !assist;
-  const hand = keys.hand && !assist;
+  const hand = keys.hand;
   const manual = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
   if (assist) updateAssistPit(manual); else assistPit = null;
   const maxPx = settings.maxSpeed / PX_TO_KMH;
@@ -74,16 +75,38 @@ function update(dt) {
   if (steer && Math.abs(fSpd) > F.velocidadMinimaGiroPxF) {
     const spdFac = Math.min(Math.abs(fSpd) / F.velocidadRefGiroPxF, 1)
       * (1 - F.reduccionGiroAltaVelocidad * Math.min(Math.abs(fSpd) / maxPx, 1));
-    car.h += steer * F.coefGiro * spdFac * Math.sign(fSpd) * dt;
+    // Con el freno de mano el volante pierde fuerza: no alcanza para frenar
+    // el giro de la cola (ni el de la asistencia)
+    car.h += steer * F.coefGiro * spdFac * Math.sign(fSpd) * dt * (hand ? FM.factorVolante : 1);
   }
 
-  // Agarre lateral: firme mata el deslizamiento, derrape lo deja vivir
-  const grip = (drift ? F.agarreLateralDerrape : F.agarreLateralFirme)
-    * (road ? 1 : GR.factorAgarre)
-    * (hand ? FM.factorAgarre : 1);
-  lat *= Math.max(0, 1 - grip * dt);
+  // Agarre lateral por eje: firme mata el deslizamiento, derrape lo deja
+  // vivir. El freno de mano le saca agarre solo al eje de atrás: la trompa
+  // sigue agarrada, la cola se abre y el auto gira sobre sí mismo (car.w);
+  // sostenido y rápido, trompo. Con el mismo agarre en los dos ejes car.w no
+  // nace y queda igual que un solo agarre lateral.
+  const grip = (drift ? F.agarreLateralDerrape : F.agarreLateralFirme) * (road ? 1 : GR.factorAgarre);
+  const half = CAR_H * 0.3; // del centro a cada eje (entre ejes ≈ 60 % del largo)
+  // La goma tiene un tope (agarreMaxPxF2): con el auto cruzado no lo planta
+  // en seco, sigue de largo derrapando. En el manejo normal no se llega.
+  const tire = (v, g, cap) => v - Math.sign(v) * Math.min(Math.abs(v) * Math.min(g * dt, 1), cap * dt);
+  const cap = F.agarreMaxPxF2 * (road ? 1 : GR.factorAgarre);
+  const rearF = hand ? FM.factorAgarre : 1;
+  const latF = tire(lat + car.w * half, grip, cap);
+  const latR = tire(lat - car.w * half, grip * rearF, cap * rearF);
+  lat = (latF + latR) / 2;
+  // El auto tiene inercia: el giro que piden los ejes llega de a poco
+  car.w += ((latF - latR) / (2 * half) - car.w) * F.respuestaGiro;
+  // Freno de mano doblando: la cola sale hacia afuera de la curva con un
+  // empujón que crece con la velocidad. Hacia dónde: la flecha, o con la
+  // asistencia, la curva de la pista (siempre a la derecha, sentido horario)
+  if (hand && fSpd > 0) {
+    const turnDir = manual || (assist && raceNearest(car.x, car.y).corner ? 1 : 0);
+    car.w += turnDir * FM.empujeCola * fSpd * dt;
+  }
   if (Math.abs(lat) < 0.01) lat = 0;
-  slipLat = lat; // lo leen las huellas al dibujar
+  if (Math.abs(car.w) < 1e-4) car.w = 0;
+  slipLat = latR; // lo leen las huellas, que son de las ruedas de atrás
   if (drift && Math.abs(lat) > CFG.derrape.umbralSlipPxF) {
     driftScore += Math.abs(lat) * dt * CFG.derrape.puntosPorSlip;
   }
@@ -96,6 +119,7 @@ function update(dt) {
   car.vy = sin * fSpd + cos * lat;
   car.x += car.vx * dt;
   car.y += car.vy * dt;
+  car.h += car.w * dt; // como el volante, se nota en la descomposición del próximo frame
   // Limitador también al cruzar la línea en este frame: dentro de los pits
   // ningún frame pasa de la máxima
   if (inPitZone(car.x, car.y)) {
@@ -191,10 +215,25 @@ function update(dt) {
   rpm += (rpmTarget - rpm) * Math.min(1, TB.suavizadoAguja * dt);
 
   // Temperatura del motor: sube hasta la mitad del reloj con el motor
-  // prendido, y se enfría despacio cuando se apaga
-  const tempTarget = engineOn ? 0.5 : 0;
-  const tempStep = 0.5 * dtSec / (engineOn ? TB.tempCalienteSeg : TB.tempEnfriaSeg);
-  engineTemp += Math.sign(tempTarget - engineTemp) * Math.min(Math.abs(tempTarget - engineTemp), tempStep);
+  // prendido, y se enfría despacio cuando se apaga. Manejar por el pasto la
+  // sube hacia la zona roja; al llegar, el motor se apaga (overheat()) y la
+  // aguja vuelve a la mitad en enfriadoRecalentadoSeg. Lo que pasó la mitad
+  // baja solo, con el motor prendido o no.
+  const hotSpan = TB.tempRojaDesde - 0.5;
+  if (overheatT > 0) {
+    overheatT = Math.max(0, overheatT - dtSec);
+    engineTemp = 0.5 + (overheatFrom - 0.5) * overheatT / TB.enfriadoRecalentadoSeg;
+    if (overheatT === 0) speak('¡Listo! El motor ya se enfrió, podés prenderlo');
+  } else if (engineOn && !road && Math.abs(fSpd) > CJ.umbralMovimientoPxF) {
+    engineTemp += hotSpan * dtSec / TB.tempPastoSeg;
+    if (engineTemp >= TB.tempRojaDesde) overheat();
+  } else if (engineTemp > 0.5) {
+    engineTemp = Math.max(0.5, engineTemp - hotSpan * dtSec / TB.tempBajaPistaSeg);
+  } else {
+    const tempTarget = engineOn ? 0.5 : 0;
+    const tempStep = 0.5 * dtSec / (engineOn ? TB.tempCalienteSeg : TB.tempEnfriaSeg);
+    engineTemp += Math.sign(tempTarget - engineTemp) * Math.min(Math.abs(tempTarget - engineTemp), tempStep);
+  }
 
   // Guiño: se apaga solo al enderezar después de doblar hacia ese lado
   if (turnSignal) {
@@ -316,7 +355,8 @@ function checkLap() {
 
 // ---------- Motor y guiños (los llaman la llave del tablero y el teclado) ----------
 function toggleEngine() {
-  if (!engineOn && fuel <= 0) { crankSound(); return; } // sin nafta el burro gira pero no arranca
+  // Sin nafta o recalentado, el burro gira pero no arranca
+  if (!engineOn && (fuel <= 0 || overheatT > 0)) { crankSound(); return; }
   engineOn = !engineOn;
   ignitionBtn.classList.toggle('on', engineOn);
   if (engineOn) {
@@ -341,8 +381,27 @@ function endGame() {
   document.getElementById('game-over').hidden = false;
 }
 
+// El motor llegó a la zona roja: se apaga y no arranca hasta que se enfría.
+// Lo vuelve a prender el jugador; la voz le avisa cuándo.
+function overheat() {
+  engineOn = false;
+  ignitionBtn.classList.remove('on');
+  overheatT = CFG.tablero.enfriadoRecalentadoSeg;
+  overheatFrom = engineTemp;
+  engineDieSound();
+  speak('¡Se recalentó el motor! Esperá que se enfríe');
+}
+
 function toggleSport() {
   sport = !sport;
+  clickSound();
+}
+
+// Tecla A: mismo efecto que el switch de configuración, que queda sincronizado
+function toggleAssist() {
+  settings.asistencia = !settings.asistencia;
+  assistToggle.checked = settings.asistencia;
+  store.set('ar-settings', settings);
   clickSound();
 }
 
@@ -372,12 +431,11 @@ function start() {
   CAR_H = CFG.auto.largoPx;
 
   // Estado inicial desde el config
-  engineOn = CFG.inicio.motorEncendido;
+  engineOn = false; // siempre arranca apagado: lo prende el jugador
   lights = CFG.inicio.lucesEncendidas ? 2 : 0; // prendidas = bajas
   ignitionBtn.classList.toggle('on', engineOn);
   if (!hasStoredProgress) fuel = CFG.inicio.naftaInicial;
   if (fuel <= 0) fuel = CFG.nafta.tanqueAlReiniciar; // guardado viejo en cero: que se pueda jugar
-  if (engineOn) sweepStart = 0; // barrido de agujas al cargar la página
 
   setInterval(saveProgress, CFG.juego.guardarProgresoMs);
 
@@ -404,6 +462,7 @@ function loop(time) {
   ctx.drawImage(marks, 0, 0);
   drawPump();
   drawCar();
+  updateSparks(dt);
   drawClouds(dt);
   updateHUD();
 

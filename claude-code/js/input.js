@@ -1,6 +1,6 @@
 'use strict';
 
-// Teclado: flechas, freno de mano, bocina, luces (L cicla), guiños, balizas, modo S y motor.
+// Teclado: flechas, freno de mano, bocina, luces (L cicla), guiños, balizas, modo S, asistencia y motor.
 
 const keys = { up: false, down: false, left: false, right: false, hand: false, horn: false };
 const KEYMAP = {
@@ -31,6 +31,8 @@ window.addEventListener('keydown', (e) => {
     toggleEngine();
   } else if (e.key === 's' || e.key === 'S') {
     toggleSport();
+  } else if (e.key === 'a' || e.key === 'A') {
+    toggleAssist();
   } else if (e.key === 'h' || e.key === 'H') {
     toggleHazard();
   } else if (e.key === 'q' || e.key === 'Q') {

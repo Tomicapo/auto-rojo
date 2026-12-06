@@ -7,7 +7,7 @@
 
 // Respaldo por si config.js falta o está roto
 const DEFAULT_CFG = {
-  inicio: { motorEncendido: true, lucesEncendidas: false, naftaInicial: 100 },
+  inicio: { lucesEncendidas: false, naftaInicial: 100 },
   juego: {
     velocidadMaxPorDefectoKmh: 130, margenBordePx: 34, reboteBorde: 0.3,
     guardarProgresoMs: 3000, releerConfigMs: 2000,
@@ -19,13 +19,14 @@ const DEFAULT_CFG = {
     desaceleracionExcesoPxF: 0.08,
     agarreLateralFirme: 0.3, agarreLateralDerrape: 0.085,
     coefGiro: 0.045, velocidadRefGiroPxF: 2.2,
-    reduccionGiroAltaVelocidad: 0.25, velocidadMinimaGiroPxF: 0.08,
+    reduccionGiroAltaVelocidad: 0.25, velocidadMinimaGiroPxF: 0.08, respuestaGiro: 0.15, agarreMaxPxF2: 0.3,
   },
   pasto: { factorVelocidadMax: 0.45, factorAceleracion: 0.7, factorAgarre: 0.55 },
   derrape: { umbralSlipPxF: 0.7, puntosPorSlip: 1.2 },
-  frenoMano: { frenadoPxF: 0.02, factorAgarre: 0.22 },
+  frenoMano: { frenadoPxF: 0.008, factorAgarre: 0.22, empujeCola: 0.0002, factorVolante: 0.5 },
   asistencia: { agarreCurvaPxF2: 0.2, margenLineaPx: 30, anticipacionPx: 110, ganancia: 2.5 },
   contramano: { velocidadMinKmh: 5, segundosParaAvisar: 0.6 },
+  chispas: { umbralSlipPxF: 0.9, porSlip: 4, maxPorFrame: 4, velocidadPxF: 2.2, vidaSeg: 0.35, maxChispas: 220 },
   huellas: {
     umbralSlipPxF: 0.3, opacidadMax: 0.55, anchoPx: 4,
     desvanecerCadaSeg: 0.6, desvanecerCantidad: 0.04,
@@ -48,7 +49,8 @@ const DEFAULT_CFG = {
   tablero: {
     rpmRalenti: 850, rpmCambioMin: 1800, rpmCambioMax: 6000, rpmSportMin: 2500, rpmSportMax: 7200, rpmMax: 8000,
     zonaRojaDesde: 6500, suavizadoAguja: 0.18, barridoSeg: 1.4,
-    tempCalienteSeg: 60, tempEnfriaSeg: 180, guinoMs: 420,
+    tempCalienteSeg: 60, tempEnfriaSeg: 180,
+    tempRojaDesde: 0.85, tempPastoSeg: 8, tempBajaPistaSeg: 15, enfriadoRecalentadoSeg: 5, guinoMs: 420,
   },
   auto: { anchoPx: 24, largoPx: 48, formula1SiMaxSuperaKmh: 275 },
   audio: {

@@ -94,6 +94,54 @@ function updateSkidMarks() {
   lastWheels = w;
 }
 
+// ---------- Chispas del derrape ----------
+// Salen de las ruedas de atrás mientras derrapan sobre el asfalto, más
+// cuanto más desliza. Arrancan con parte de la velocidad del auto, se abren
+// al azar, frenan y se apagan: de amarillo a naranja, con un halo que brilla.
+const sparks = [];
+let sparkDebt = 0; // fracción de chispa acumulada entre frames
+
+function updateSparks(dt) {
+  const CH = CFG.chispas;
+  const over = Math.abs(slipLat) - CH.umbralSlipPxF;
+  if (over > 0 && onRoad(car.x, car.y)) {
+    sparkDebt += Math.min(over * CH.porSlip, CH.maxPorFrame) * dt;
+    const w = rearWheels();
+    while (sparkDebt >= 1 && sparks.length < CH.maxChispas) {
+      sparkDebt -= 1;
+      const side = Math.random() < 0.5 ? 0 : 2;
+      const a = Math.random() * Math.PI * 2, s = Math.random() * CH.velocidadPxF;
+      const k = 0.3 + Math.random() * 0.5;
+      const life = CH.vidaSeg * (0.5 + Math.random());
+      sparks.push({ x: w[side], y: w[side + 1], vx: car.vx * k + Math.cos(a) * s, vy: car.vy * k + Math.sin(a) * s, life, max: life });
+    }
+  }
+  if (sparkDebt > 1) sparkDebt = 1;
+
+  if (!sparks.length) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 2.2;
+  ctx.shadowBlur = 6;
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.life -= dt / 60;
+    if (p.life <= 0) { sparks.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const drag = Math.pow(0.9, dt);
+    p.vx *= drag; p.vy *= drag;
+    const f = p.life / p.max; // 1 recién nacida → 0 apagada
+    const col = `hsla(${18 + 34 * f}, 100%, ${52 + 14 * f}%, ${Math.min(1, f * 1.6)})`;
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5); // estela en la dirección en que vuela
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // ---------- Nubes (animadas) ----------
 const clouds = [
   { x: 220, y: 58, s: 1.0, v: 0.10 },

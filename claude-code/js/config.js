@@ -3,7 +3,6 @@
 // Unidades: Px = píxeles · PxF = píxeles por frame (a 60 fps) · Kmh = km/h
 window.GAME_CONFIG = {
   "inicio": {
-    "motorEncendido": true,
     "lucesEncendidas": false,
     "naftaInicial": 100
   },
@@ -28,7 +27,9 @@ window.GAME_CONFIG = {
     "coefGiro": 0.045,
     "velocidadRefGiroPxF": 2.2,
     "reduccionGiroAltaVelocidad": 0.25,
-    "velocidadMinimaGiroPxF": 0.08
+    "velocidadMinimaGiroPxF": 0.08,
+    "respuestaGiro": 0.15,
+    "agarreMaxPxF2": 0.3
   },
   "pasto": {
     "factorVelocidadMax": 0.45,
@@ -40,8 +41,10 @@ window.GAME_CONFIG = {
     "puntosPorSlip": 1.2
   },
   "frenoMano": {
-    "frenadoPxF": 0.02,
-    "factorAgarre": 0.22
+    "frenadoPxF": 0.008,
+    "factorAgarre": 0.22,
+    "empujeCola": 0.0002,
+    "factorVolante": 0.5
   },
   "asistencia": {
     "agarreCurvaPxF2": 0.2,
@@ -52,6 +55,14 @@ window.GAME_CONFIG = {
   "contramano": {
     "velocidadMinKmh": 5,
     "segundosParaAvisar": 0.6
+  },
+  "chispas": {
+    "umbralSlipPxF": 0.9,
+    "porSlip": 4,
+    "maxPorFrame": 4,
+    "velocidadPxF": 2.2,
+    "vidaSeg": 0.35,
+    "maxChispas": 220
   },
   "huellas": {
     "umbralSlipPxF": 0.3,
@@ -106,6 +117,10 @@ window.GAME_CONFIG = {
     "barridoSeg": 1.4,
     "tempCalienteSeg": 60,
     "tempEnfriaSeg": 180,
+    "tempRojaDesde": 0.85,
+    "tempPastoSeg": 8,
+    "tempBajaPistaSeg": 15,
+    "enfriadoRecalentadoSeg": 5,
     "guinoMs": 420
   },
   "auto": {

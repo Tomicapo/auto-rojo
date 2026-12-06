@@ -57,7 +57,8 @@ function ignitionSound() {
   o.frequency.setValueAtTime(50, now);
   o.frequency.exponentialRampToValueAtTime(160, now + 0.45);
   o.frequency.exponentialRampToValueAtTime(75, now + 0.8);
-  const v = Math.max(fxVol(), 0.01);
+  const v = motorVol(); // es el motor: sigue al volumen del motor, no al de efectos
+  if (v <= 0.0005) return;
   g.gain.setValueAtTime(0.001, now);
   g.gain.exponentialRampToValueAtTime(0.09 * v, now + 0.15);
   g.gain.exponentialRampToValueAtTime(0.02 * v, now + 0.8);
@@ -75,7 +76,7 @@ function engineDieSound() {
 // Burro de arranque que gira sin arrancar: tres "rr" graves
 function crankSound() {
   if (!AC) return;
-  const v = fxVol();
+  const v = motorVol();
   if (v <= 0.0005) return;
   for (let i = 0; i < 3; i++) {
     const o = AC.createOscillator();

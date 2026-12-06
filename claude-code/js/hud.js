@@ -23,6 +23,7 @@ const el = {
   lampLow: document.getElementById('lamp-low'),
   lampHigh: document.getElementById('lamp-high'),
   lampCheck: document.getElementById('lamp-check'),
+  lampAssist: document.getElementById('lamp-assist'),
   lampBatt: document.getElementById('lamp-batt'),
   lampTurnL: document.getElementById('lamp-turn-l'),
   lampTurnR: document.getElementById('lamp-turn-r'),
@@ -170,7 +171,7 @@ dials.fuel = buildDial(document.getElementById('fuel-gauge'), {
 dials.temp = buildDial(document.getElementById('temp-gauge'), {
   cx: 48, cy: 62, r: 44, max: 1, step: 0.5, minor: 0.25, aMin: -55, aMax: 55,
   labels: (v) => (v === 0 ? 'C' : v === 1 ? 'H' : null), labelInset: 17, fontSize: 12,
-  redFrom: 0.85, icon: '🌡️', tail: 6, hub: 5,
+  redFrom: CFG.tablero.tempRojaDesde, icon: '🌡️', tail: 6, hub: 5,
 });
 
 // ---------- Actualización por frame ----------
@@ -212,6 +213,7 @@ function updateHUD() {
   el.lampHigh.classList.toggle('on', sweeping || lights === 3);
   el.lampCheck.classList.toggle('on', sweeping || !engineOn); // contacto sin motor
   el.lampBatt.classList.toggle('on', sweeping || !engineOn);
+  el.lampAssist.classList.toggle('on', sweeping || !!settings.asistencia);
   el.lampTurnL.classList.toggle('on', sweeping || ((hazard || turnSignal === 'L') && blinkOn));
   el.lampTurnR.classList.toggle('on', sweeping || ((hazard || turnSignal === 'R') && blinkOn));
   hazardBtn.classList.toggle('blink', hazard && blinkOn); // el botón late con las balizas
