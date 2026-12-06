@@ -55,13 +55,13 @@ body {
 .title-chip {
   position: absolute;
   top: 14px;
-  left: 14px;
+  right: 14px; /* el rincón de la izquierda es del sol */
   background: rgba(22, 24, 28, 0.86);
   color: #fff;
   backdrop-filter: blur(6px);
   padding: 8px 18px;
-  border-left: 4px solid var(--rosso);
-  border-radius: 0 10px 10px 0;
+  border-right: 4px solid var(--rosso);
+  border-radius: 10px 0 0 10px;
   font-weight: 900;
   font-size: 1.05rem;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
@@ -69,7 +69,7 @@ body {
 
 #settings-btn {
   position: absolute;
-  top: 14px;
+  bottom: 14px;
   right: 14px;
   width: 46px;
   height: 46px;
@@ -85,19 +85,25 @@ body {
 
 #settings-btn:hover { transform: rotate(40deg) scale(1.08); }
 
+/* Pantalla angosta: el tablero llega al borde y taparía el engranaje; va
+   arriba del tablero, sobre el pasto del rincón */
+@media (max-width: 1000px) {
+  #settings-btn { bottom: 222px; }
+}
+
 /* ---------- Contador de vueltas (estilo F1) ---------- */
 .lap-widget {
   position: absolute;
-  top: 70px;
-  left: 14px;
+  top: 60px;
+  right: 14px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   background: rgba(22, 24, 28, 0.86);
   backdrop-filter: blur(6px);
-  border-left: 4px solid var(--rosso);
-  border-radius: 0 10px 10px 0;
-  padding: 7px 18px 7px 12px;
+  border-right: 4px solid var(--rosso);
+  border-radius: 10px 0 0 10px;
+  padding: 7px 12px 7px 18px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   transition: background 0.15s ease;
 }
@@ -123,266 +129,383 @@ body {
 }
 
 /* ---------- HUD ---------- */
-.hud {
+/* ---------- Tablero: cluster estilo Ford Focus III ----------
+   Dos relojes grandes (tacómetro y velocímetro) con la pantalla 4,2" en el
+   medio, y los dos chicos (nafta y temperatura) a los costados. Fondo negro,
+   números blancos, aros con luz "ice blue" y agujas rojas, como el original. */
+.cluster {
+  --ice: #7FC4FF;
+  --needle: #E8202A;
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: 12px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
   color: #fff;
-  /* Trama de fibra de carbono sobre el gris del tablero */
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 4px),
     linear-gradient(180deg, var(--dash) 0%, var(--dash-deep) 100%);
-  border-radius: 18px;
-  padding: 12px 22px;
+  border-radius: 26px 26px 16px 16px;
+  padding: 10px 18px 8px;
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 12px 34px rgba(0, 0, 0, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.13),
     inset 0 0 0 1px var(--dash-edge);
+  font-family: 'Barlow Condensed', 'Nunito', sans-serif;
 }
 
-/* Separadores entre los grupos del tablero, como las molduras de un cluster */
-.hud__speed, .hud__fuel {
-  border-left: 1px solid var(--dash-edge);
-  padding-left: 18px;
+/* Columna de botones: ENGINE START arriba, balizas abajo */
+.cluster__buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-right: 6px;
 }
 
-/* Llave de encendido */
-.key-btn {
+/* Botón de balizas: cuadrado oscuro con el triángulo rojo; prendido, late
+   al ritmo del relé */
+.hazard-btn {
   border: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: #383D45;
-  font-size: 1.3rem;
+  width: 44px;
+  height: 36px;
+  border-radius: 8px;
   cursor: pointer;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
-  transition: all 0.15s ease;
-  flex: none;
+  color: #7A2028;
+  background: linear-gradient(180deg, #3A3F48, #262A31);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 3px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.1s ease, box-shadow 0.1s ease, transform 0.08s ease;
 }
 
-.key-btn:not(.on) { animation: pulse-key 1.6s infinite; }
+.hazard-btn svg { width: 26px; height: 24px; }
+.hazard-btn:active { transform: scale(0.94); }
+.hazard-btn.on { color: #FF3B47; }
 
-.key-btn.on {
-  background: rgba(216, 0, 31, 0.28);
-  box-shadow: inset 0 0 0 2px var(--rosso), 0 0 16px rgba(216, 0, 31, 0.55);
+.hazard-btn.blink {
+  color: #FF5A63;
+  box-shadow:
+    0 0 0 1px rgba(255, 90, 99, 0.6),
+    0 0 14px rgba(255, 60, 70, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Botón ENGINE START: rojo, redondo, con LED abajo que se prende con el motor */
+.engine-btn {
+  border: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  flex: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #fff;
+  background: radial-gradient(circle at 50% 35%, #F0303C 0%, #C4101D 60%, #8E0A14 100%);
+  box-shadow:
+    0 0 0 3px #1C1F25,
+    0 0 0 5px #4C525C,
+    0 4px 10px rgba(0, 0, 0, 0.6),
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease, box-shadow 0.15s ease;
+}
+
+.engine-btn:active { transform: scale(0.94); }
+.engine-btn:not(.on) { animation: pulse-key 1.6s infinite; }
+
+.engine-btn.on {
+  box-shadow:
+    0 0 0 3px #1C1F25,
+    0 0 0 5px #4C525C,
+    0 0 18px rgba(240, 48, 60, 0.7),
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.4);
   animation: none;
 }
 
-@keyframes pulse-key {
-  50% { transform: scale(1.09); background: #4A505A; }
+.engine-btn__label {
+  font-family: 'Barlow Condensed', 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.68rem;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
-/* Caja PRND */
-.hud__gear {
+.engine-btn__led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3A0A0E;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: all 0.15s ease;
+}
+
+.engine-btn.on .engine-btn__led {
+  background: #4CFF7A;
+  box-shadow: 0 0 8px rgba(76, 255, 122, 0.95), 0 0 2px #fff;
+}
+
+@keyframes pulse-key {
+  50% { transform: scale(1.06); }
+}
+
+/* Relojes */
+.gauge--big { width: 176px; height: 176px; }
+.gauge--small { width: 92px; height: 75px; }
+
+.cluster__dial {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cluster__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  align-self: flex-end;
+  padding-bottom: 6px;
+}
+
+/* Testigos: pictogramas ISO como los del Focus III, en SVG con el color del
+   testigo (currentColor). Apagados quedan como sombras en el plástico;
+   prendidos, con su color y un halo. */
+.lamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 96px;
+}
+
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  opacity: 0.14;
+  filter: grayscale(1);
+  transition: opacity 0.1s ease, filter 0.1s ease;
+  user-select: none;
+}
+
+.lamp svg { width: 100%; height: 100%; }
+
+.lamp--green { color: #3DFF7A; }
+.lamp--amber { color: #FFB020; }
+.lamp--red { color: #FF4A4A; }
+.lamp--blue { color: #4C8DFF; }
+
+.lamp.on { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+
+/* Flechas de giro: arriba de cada reloj grande */
+.lamp--turn {
+  position: absolute;
+  top: 2px;
+  width: 22px;
+  height: 22px;
+}
+
+#lamp-turn-l { left: 14px; }
+#lamp-turn-r { right: 14px; }
+
+/* Pantalla central 4,2" */
+.lcd {
+  width: 170px;
+  height: 150px;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(127, 196, 255, 0.06), transparent 40%),
+    #07090D;
+  box-shadow:
+    inset 0 0 0 1px rgba(127, 196, 255, 0.25),
+    inset 0 0 18px rgba(0, 0, 0, 0.9),
+    0 0 0 3px #1A1D23;
+  padding: 8px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #E9F3FF;
+}
+
+/* Tira P R N D + número de marcha, como la del PowerShift */
+.lcd__gear {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #3E4A5C;
+}
+
+.lcd__gear span {
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.lcd__gear span.active {
+  background: var(--ice);
+  color: #04101C;
+  box-shadow: 0 0 10px rgba(127, 196, 255, 0.6);
+}
+
+.lcd__gear b {
+  margin-left: auto;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #3E4A5C;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease;
+}
+
+.lcd__gear b.on { color: var(--ice); text-shadow: 0 0 8px rgba(127, 196, 255, 0.6); }
+
+/* Velocidad digital */
+.lcd__speed {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(127, 196, 255, 0.35);
+}
+
+.lcd__speed small {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8FA6C2;
+}
+
+.lcd__drift {
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #FF8A97;
+}
+
+.lcd__drift b { font-variant-numeric: tabular-nums; }
+
+/* Odómetros */
+.lcd__odos {
+  border-top: 1px solid rgba(127, 196, 255, 0.18);
+  padding-top: 5px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.hud__gear span {
-  width: 26px;
-  height: 19px;
-  line-height: 19px;
-  text-align: center;
-  font-weight: 900;
-  font-size: 0.78rem;
-  border-radius: 6px;
-  color: #626977;
-  transition: all 0.15s ease;
-}
-
-.hud__gear span.active {
-  background: var(--rosso);
-  color: #fff;
-  box-shadow: 0 0 12px rgba(216, 0, 31, 0.6);
-}
-
-/* Velocímetro + odómetros */
-.speed__value {
+.odo {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 2.3rem;
-  font-weight: 900;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.speed__value small {
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: var(--dash-dim);
-}
-
-.hud__odos {
-  display: flex;
-  gap: 14px;
-  font-size: 0.66rem;
-  font-weight: 800;
-  color: var(--dash-dim);
-  margin-top: 5px;
   align-items: center;
-}
-
-.hud__odos b {
-  color: #E7EAF0;
-  font-size: 0.82rem;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #8FA6C2;
   font-variant-numeric: tabular-nums;
 }
+
+.odo span { width: 32px; letter-spacing: 0.04em; }
+.odo b { font-size: 0.95rem; font-weight: 700; color: #E9F3FF; }
+.odo small { font-size: 0.68rem; }
 
 #trip-reset {
+  margin-left: auto;
   border: none;
-  background: #3A3F49;
+  background: #1C2230;
+  box-shadow: inset 0 0 0 1px rgba(127, 196, 255, 0.25);
   border-radius: 50%;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   cursor: pointer;
-  color: #D6DAE3;
-  font-size: 0.75rem;
-  vertical-align: middle;
+  color: #B9CCE3;
+  font-size: 0.7rem;
+  line-height: 1;
 }
 
-#trip-reset:hover { background: var(--chrome); }
+#trip-reset:hover { background: #2A3345; }
 
-/* Aguja de nafta */
-.gauge {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-}
+/* ---------- Contramano ---------- */
+.wrong-way[hidden] { display: none; }
 
-.gauge__label {
-  font-size: 0.65rem;
+.wrong-way {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 26px;
+  border: 5px solid #fff;
+  border-radius: 16px;
+  background: #E8202A;
+  color: #fff;
+  font-size: 2rem;
   font-weight: 900;
-  color: var(--dash-dim);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 5;
+  animation: wrong-way-blink 0.8s steps(1, end) infinite;
 }
 
-/* Reloj de nafta: fondo oscuro, marquitas en el borde, franja roja en la
-   reserva y aro cromado — como el de un tablero de verdad. */
-.gauge__dial {
-  width: 78px;
-  height: 42px;
-  border-radius: 78px 78px 0 0;
-  position: relative;
-  overflow: hidden;
-  background:
-    repeating-conic-gradient(from -52deg at 50% 100%,
-      rgba(255, 255, 255, 0.5) 0 1.4deg, transparent 1.4deg 13deg),
-    conic-gradient(from -52deg at 50% 100%,
-      rgba(216, 0, 31, 0.55) 0 14deg, transparent 14deg),
-    radial-gradient(circle at 50% 100%, #343841 0%, #1B1D22 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-    0 0 0 3px var(--chrome),
-    0 2px 6px rgba(0, 0, 0, 0.5);
+@keyframes wrong-way-blink {
+  50% { opacity: 0; }
 }
 
-/* Tapa el centro: las marquitas quedan solo en el anillo exterior */
-.gauge__dial::before {
-  content: '';
+/* ---------- Se acabó la nafta ---------- */
+.game-over[hidden] { display: none; } /* el display:flex de abajo pisaría el atributo hidden */
+
+.game-over {
   position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 56px;
-  height: 29px;
-  border-radius: 56px 56px 0 0;
-  transform: translateX(-50%);
-  background: radial-gradient(circle at 50% 100%, #2C3038 0%, #191B1F 100%);
-}
-
-.gauge__dial::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -5px;
-  width: 11px;
-  height: 11px;
-  background: linear-gradient(#D3D8E0, #8D939E);
-  border-radius: 50%;
-  transform: translateX(-50%);
-}
-
-.gauge__needle {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 3px;
-  height: 33px;
-  background: linear-gradient(#FF3B2F, #B80019);
-  border-radius: 3px;
-  transform-origin: bottom center;
-  transform: translateX(-50%) rotate(52deg);
-  transition: transform 0.25s ease;
-  box-shadow: 0 0 6px rgba(255, 59, 47, 0.45);
-}
-
-.fuel__row {
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  margin-top: 3px;
+  background: rgba(20, 22, 30, 0.45);
+  z-index: 10;
 }
 
-.reserve {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #3E434D;
-  display: inline-block;
+.game-over__card {
+  background: #fff;
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 28px 36px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
-.reserve.on {
-  background: #FF4438;
-  box-shadow: 0 0 10px rgba(255, 68, 56, 0.8);
-  animation: blink 1s infinite;
+.game-over__icon { font-size: 3rem; }
+.game-over__card h2 { font-size: 1.7rem; font-weight: 900; margin: 4px 0 6px; }
+.game-over__card p { font-weight: 700; color: var(--ink-soft); }
+.game-over__hint { margin-top: 14px; }
+
+@keyframes pop-in {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
-
-@keyframes blink { 50% { opacity: 0.25; } }
-
-/* Chips */
-.hud__chips {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.chip {
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px var(--dash-edge);
-  border-radius: 9999px;
-  padding: 4px 13px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #6E7583;
-  transition: all 0.15s ease;
-}
-
-.chip.on {
-  background: rgba(255, 229, 0, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(255, 229, 0, 0.4);
-  color: var(--giallo);
-}
-
-.chip--drift {
-  background: rgba(216, 0, 31, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(216, 0, 31, 0.45);
-  color: #FF8A97;
-}
-
-/* Testigo del freno de mano: rojo, como el de un auto de verdad */
-.chip--hand.on {
-  background: rgba(216, 0, 31, 0.28);
-  box-shadow: inset 0 0 0 1px var(--rosso), 0 0 12px rgba(216, 0, 31, 0.45);
-  color: #FF6B7A;
-}
-
-.chip--drift b { font-variant-numeric: tabular-nums; }
 
 /* ---------- Diálogo de configuración ---------- */
 dialog#settings {

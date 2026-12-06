@@ -7,6 +7,8 @@
 // La pista es un rectángulo redondeado: rectas en los cuatro lados y
 // curvas pronunciadas en las esquinas. *_RX/*_RY son semiextensiones.
 let W, H, CX, CY, OUTER_RX, OUTER_RY, TRACK_W, INNER_RX, INNER_RY, CORNER_R, CORNER_R_IN;
+let MID_RX, MID_RY, MID_R; // línea central del asfalto
+let RACE_RX, RACE_RY, RACE_R; // línea de carrera (la sigue la asistencia)
 const PIT = {};
 const bg = document.createElement('canvas');
 
@@ -25,26 +27,58 @@ function layout() {
   INNER_RY = OUTER_RY - TRACK_W;
   CORNER_R = Math.round(Math.min(T.radioEsquinaMaxPx, Math.min(OUTER_RX, OUTER_RY) * T.radioEsquinaFactor));
   CORNER_R_IN = Math.max(CORNER_R - TRACK_W, 34);
+  // Las curvas de adentro y de afuera pueden no ser concéntricas (el radio
+  // interno tiene mínimo): la central usa el punto medio de sus centros.
+  MID_RX = OUTER_RX - TRACK_W / 2;
+  MID_RY = OUTER_RY - TRACK_W / 2;
+  MID_R = MID_RX - ((OUTER_RX - CORNER_R) + (INNER_RX - CORNER_R_IN)) / 2;
+  computeRaceLine();
 
-  // Calle de pits: carril único paralelo a la recta de abajo, separado por
-  // una franja de pasto, con ramas diagonales de entrada y salida que se
-  // funden con el asfalto de la pista (interrumpen el pianito en las bocas).
-  const laneH = CFG.pits.anchoCarrilPx, laneSep = CFG.pits.separacionPastoPx;
-  PIT.y2 = CY + INNER_RY - laneSep;
+  // Calle de pits, como en un circuito de verdad: carril recto paralelo a la
+  // recta de abajo, separado de la pista por el muro de boxes, con curvas en
+  // S de entrada (a la derecha: la carrera va hacia la izquierda) y de salida
+  // que nacen y mueren sobre el asfalto de la pista. Del lado de adentro, el
+  // playón de trabajo y la fila de garajes; el surtidor, frente al del medio.
+  const laneH = CFG.pits.anchoCarrilPx;
+  const trackIn = CY + INNER_RY;             // borde interno de la recta de abajo
+  PIT.trackIn = trackIn;
+  PIT.y2 = trackIn - CFG.pits.anchoMuroPx;
   PIT.y1 = PIT.y2 - laneH;
-  PIT.shift = CFG.pits.anchoRamaPx;    // ancho horizontal de cada rama
-  PIT.rampEndY = CY + INNER_RY + 34;   // las ramas entran al asfalto de la pista
-  const maxHalf = INNER_RX - CORNER_R_IN - 40;
-  const half = Math.max(120, Math.min(CFG.pits.largoMaxMedioCarrilPx, maxHalf - 90));
+  PIT.laneY = (PIT.y1 + PIT.y2) / 2;
+  PIT.halfW = laneH / 2;
+  // Centro del carril donde se funde con la pista: el borde de arriba queda
+  // sobre el pianito (lo tapa) y el de abajo no llega a la línea central
+  PIT.mergeY = trackIn + laneH / 2 - 4;
+  // La media recta interna se reparte entre el carril, la curva en S y el
+  // tramo donde la línea de entrada/salida se afina hasta el borde
+  const straightHalf = INNER_RX - CORNER_R_IN;
+  PIT.curve = Math.round(Math.min(CFG.pits.largoMaxCurvaPx, Math.max(80, straightHalf * 0.3)));
+  PIT.taper = Math.round(Math.max(20, Math.min(PIT.curve * 0.6, straightHalf - 8 - PIT.curve - 90)));
+  const half = Math.max(90, Math.min(CFG.pits.largoMaxMedioCarrilPx, straightHalf - 8 - PIT.curve - PIT.taper));
   PIT.x1 = CX - half;
   PIT.x2 = CX + half;
-  PIT.padX1 = CX - 85;
-  PIT.padX2 = CX + 85;
-  PIT.padY1 = PIT.y1 - 44;
-  PIT.pumpX = CX;
-  PIT.pumpY = PIT.y1 - 8;
+  PIT.apronY = PIT.y1 - 38;                  // playón de trabajo: entra el surtidor parado
+  PIT.garageY = PIT.apronY - 30;             // fondo de la fila de garajes
+  PIT.path = pitLanePath();
+  // Largo recorrido hasta cada punto de la polilínea (para seguirla y frenar)
+  PIT.pathS = [0];
+  for (let i = 1; i < PIT.path.length; i++) {
+    const [ax, ay] = PIT.path[i - 1], [bx, by] = PIT.path[i];
+    PIT.pathS.push(PIT.pathS[i - 1] + Math.hypot(bx - ax, by - ay));
+  }
+  // Zona del limitador: desde que el centro del carril deja el asfalto de la
+  // pista hasta que vuelve. Ahí van las líneas de velocidad pintadas.
+  PIT.iZoneIn = PIT.path.findIndex(([, y]) => y < trackIn);
+  PIT.iZoneOut = PIT.path.length - 1 - [...PIT.path].reverse().findIndex(([, y]) => y < trackIn);
+  PIT.sZoneIn = PIT.pathS[PIT.iZoneIn];
+  PIT.sZoneOut = PIT.pathS[PIT.iZoneOut];
   PIT.stopX = CX;
-  PIT.stopY = (PIT.y1 + PIT.y2) / 2;
+  PIT.stopY = PIT.laneY;
+  PIT.sStop = pitNearest(PIT.stopX, PIT.stopY).s;
+  PIT.pumpX = CX + 44;                       // al lado del box, sobre el playón
+  PIT.pumpY = PIT.y1 - 3;
+  PIT.boxX1 = CX - 34;                       // box del equipo en el playón (auto + surtidor)
+  PIT.boxX2 = CX + 64;
 
   bg.width = W;
   bg.height = H;
@@ -61,24 +95,146 @@ function layout() {
 
 // ---------- Superficies ----------
 // Distancia con signo a un rectángulo redondeado centrado en (CX, CY)
-function insideRR(x, y, hx, hy, r) {
+function rrDist(x, y, hx, hy, r) {
   const qx = Math.abs(x - CX) - (hx - r);
   const qy = Math.abs(y - CY) - (hy - r);
   const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
-  return Math.min(Math.max(qx, qy), 0) + Math.hypot(ox, oy) - r <= 0;
+  return Math.min(Math.max(qx, qy), 0) + Math.hypot(ox, oy) - r;
+}
+
+function insideRR(x, y, hx, hy, r) {
+  return rrDist(x, y, hx, hy, r) <= 0;
+}
+
+// Línea de carrera, como la de un piloto: pegada al borde de afuera en las
+// rectas y, en las curvas, el arco más abierto que entra en la pista (entra
+// por afuera, se acerca al vértice de adentro y sale por afuera). Con más
+// radio la curva se aguanta a más velocidad y hay que frenar menos. Es otro
+// rectángulo redondeado: se busca el radio más grande cuyo arco quede a
+// `margenLineaPx` de los dos bordes.
+function computeRaceLine() {
+  const m = CFG.asistencia.margenLineaPx;
+  RACE_RX = OUTER_RX - m;
+  RACE_RY = OUTER_RY - m;
+  const fits = (r) => {
+    const ax = RACE_RX - r, ay = RACE_RY - r;
+    for (let i = 0; i <= 30; i++) {
+      const a = (i / 30) * Math.PI / 2;
+      const x = CX + ax + r * Math.cos(a), y = CY + ay + r * Math.sin(a);
+      if (rrDist(x, y, OUTER_RX, OUTER_RY, CORNER_R) > -m + 0.5) return false;
+      if (rrDist(x, y, INNER_RX, INNER_RY, CORNER_R_IN) < m - 0.5) return false;
+    }
+    return true;
+  };
+  for (let r = Math.min(RACE_RX, RACE_RY); r >= MID_R; r -= 2) {
+    if (fits(r)) { RACE_R = r; return; }
+  }
+  RACE_RX = MID_RX; RACE_RY = MID_RY; RACE_R = MID_R; // no entra: la central
 }
 
 function onRoad(x, y) {
   if (insideRR(x, y, OUTER_RX, OUTER_RY, CORNER_R) && !insideRR(x, y, INNER_RX, INNER_RY, CORNER_R_IN)) return true;
-  if (x >= PIT.x1 && x <= PIT.x2 && y >= PIT.y1 && y <= PIT.y2) return true;
-  if (x >= PIT.padX1 && x <= PIT.padX2 && y >= PIT.padY1 && y <= PIT.y1) return true;
-  // Ramas diagonales de entrada y salida (45°)
-  if (y >= PIT.y1 && y <= PIT.rampEndY) {
-    const off = y - PIT.y1;
-    if (x >= PIT.x1 - off && x <= PIT.x1 - off + PIT.shift) return true;
-    if (x <= PIT.x2 + off && x >= PIT.x2 + off - PIT.shift) return true;
+  if (x >= PIT.x1 && x <= PIT.x2 && y >= PIT.apronY && y <= PIT.y1) return true; // playón
+  return onPitLane(x, y);
+}
+
+// Línea central de la calle de pits, en sentido de carrera: entra por la
+// derecha sobre la pista, sube en S al carril, lo recorre y baja en S a la
+// pista por la izquierda. Es la misma polilínea que se pinta y que usa la
+// física (onPitLane), así lo que se ve como asfalto es asfalto.
+function pitLanePath() {
+  const L = PIT.curve, yT = PIT.mergeY, yL = PIT.laneY, lead = PIT.taper;
+  const pts = [[PIT.x2 + L + lead, yT]];
+  const sCurve = (x0, y0, x3, y3) => { // horizontal en las dos puntas
+    const xm = (x0 + x3) / 2;
+    for (let i = 0; i <= 18; i++) {
+      const u = i / 18, v = 1 - u;
+      const bx = v * v * v * x0 + 3 * v * v * u * xm + 3 * v * u * u * xm + u * u * u * x3;
+      const by = v * v * v * y0 + 3 * v * v * u * y0 + 3 * v * u * u * y3 + u * u * u * y3;
+      pts.push([bx, by]);
+    }
+  };
+  sCurve(PIT.x2 + L, yT, PIT.x2, yL);  // entrada
+  sCurve(PIT.x1, yL, PIT.x1 - L, yT);  // salida (la recta del carril queda entre las dos)
+  pts.push([PIT.x1 - L - lead, yT]);
+  return pts;
+}
+
+// Punto de la polilínea de pits más cercano: largo recorrido hasta ahí (s)
+// y distancia (d). Lo usa la asistencia para seguir el carril.
+function pitNearest(x, y) {
+  let best = { s: 0, d: Infinity };
+  for (let i = 1; i < PIT.path.length; i++) {
+    const [ax, ay] = PIT.path[i - 1], [bx, by] = PIT.path[i];
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2));
+    const d = Math.hypot(x - ax - k * dx, y - ay - k * dy);
+    if (d < best.d) best = { s: PIT.pathS[i - 1] + k * Math.sqrt(len2), d };
+  }
+  return best;
+}
+
+// Punto de la polilínea a un largo recorrido s
+function pitPointAt(s) {
+  const S = PIT.pathS, p = PIT.path;
+  if (s <= 0) return p[0];
+  for (let i = 1; i < p.length; i++) {
+    if (S[i] >= s) {
+      const k = (s - S[i - 1]) / (S[i] - S[i - 1]);
+      return [p[i - 1][0] + k * (p[i][0] - p[i - 1][0]), p[i - 1][1] + k * (p[i][1] - p[i - 1][1])];
+    }
+  }
+  return p[p.length - 1];
+}
+
+// Zona del limitador de velocidad: el carril fuera del asfalto de la pista y
+// el playón de trabajo
+function inPitZone(x, y) {
+  if (x >= PIT.x1 && x <= PIT.x2 && y >= PIT.apronY && y <= PIT.y1) return true;
+  return y < PIT.trackIn && onPitLane(x, y);
+}
+
+function onPitLane(x, y) {
+  const r = PIT.halfW;
+  if (y < PIT.y1 - 1 || y > PIT.mergeY + r || x < PIT.path[PIT.path.length - 1][0] || x > PIT.path[0][0]) return false;
+  for (let i = 1; i < PIT.path.length; i++) {
+    const [ax, ay] = PIT.path[i - 1], [bx, by] = PIT.path[i];
+    const dx = bx - ax, dy = by - ay;
+    const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    if (Math.hypot(x - ax - k * dx, y - ay - k * dy) <= r) return true;
   }
   return false;
+}
+
+// Punto de la línea central más cercano a (x, y) y la tangente en el
+// sentido de carrera (horario en pantalla: la recta de abajo va hacia la
+// izquierda, que es como se cuentan las vueltas).
+function centerlineNearest(x, y) {
+  return rrNearest(x, y, MID_RX, MID_RY, MID_R);
+}
+
+// Ídem sobre la línea de carrera (la sigue la asistencia)
+function raceNearest(x, y) {
+  return rrNearest(x, y, RACE_RX, RACE_RY, RACE_R);
+}
+
+function rrNearest(x, y, hx, hy, R) {
+  const dx = x - CX, dy = y - CY;
+  const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+  const ax = hx - R, ay = hy - R; // centros de las curvas
+  const qx = Math.abs(dx) - ax, qy = Math.abs(dy) - ay;
+  let nx, ny, px, py, corner = false;
+  if (qx > 0 && qy > 0) {        // en una curva
+    corner = true;
+    const d = Math.hypot(qx, qy);
+    nx = sx * qx / d; ny = sy * qy / d;
+    px = CX + sx * ax + nx * R; py = CY + sy * ay + ny * R;
+  } else if (qx > qy) {          // recta de un costado
+    nx = sx; ny = 0; px = CX + sx * hx; py = y;
+  } else {                       // recta de arriba o de abajo
+    nx = 0; ny = sy; px = x; py = CY + sy * hy;
+  }
+  return { x: px, y: py, tx: -ny, ty: nx, corner };
 }
 
 // ---------- Fondo estático (se pinta en cada layout) ----------
@@ -108,47 +264,9 @@ function paintBackground() {
   drawKerb(b, OUTER_RX, OUTER_RY, CORNER_R);
   drawKerb(b, INNER_RX, INNER_RY, CORNER_R_IN);
 
-  // Platea del surtidor (debajo del carril para empalmar sin junta)
-  b.fillStyle = '#A6ADC4';
-  roundRect(b, PIT.padX1, PIT.padY1, PIT.padX2 - PIT.padX1, PIT.y1 - PIT.padY1 + 10, 12);
-  b.fill();
-
-  // Calle de pits: ramas diagonales + carril recto. Se dibujan DESPUÉS de
-  // los pianitos: las ramas los interrumpen en las bocas, como una
-  // bifurcación de verdad.
-  const run = PIT.rampEndY - PIT.y1;
-  b.fillStyle = '#8B92AB';
-  b.beginPath(); // rama de entrada (izquierda)
-  b.moveTo(PIT.x1, PIT.y1);
-  b.lineTo(PIT.x1 + PIT.shift, PIT.y1);
-  b.lineTo(PIT.x1 + PIT.shift - run, PIT.rampEndY);
-  b.lineTo(PIT.x1 - run, PIT.rampEndY);
-  b.closePath();
-  b.fill();
-  b.beginPath(); // rama de salida (derecha)
-  b.moveTo(PIT.x2 - PIT.shift, PIT.y1);
-  b.lineTo(PIT.x2, PIT.y1);
-  b.lineTo(PIT.x2 + run, PIT.rampEndY);
-  b.lineTo(PIT.x2 + run - PIT.shift, PIT.rampEndY);
-  b.closePath();
-  b.fill();
-  b.fillRect(PIT.x1, PIT.y1, PIT.x2 - PIT.x1, PIT.y2 - PIT.y1);
-
-  // Bordes pintados del carril (cortados en la platea y en las ramas)
-  b.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-  b.lineWidth = 3;
-  b.beginPath();
-  b.moveTo(PIT.x1 + PIT.shift, PIT.y1 + 3);
-  b.lineTo(PIT.padX1 - 8, PIT.y1 + 3);
-  b.moveTo(PIT.padX2 + 8, PIT.y1 + 3);
-  b.lineTo(PIT.x2 - PIT.shift, PIT.y1 + 3);
-  b.moveTo(PIT.x1 + PIT.shift, PIT.y2 - 3);
-  b.lineTo(PIT.x2 - PIT.shift, PIT.y2 - 3);
-  b.stroke();
-  b.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  b.font = '900 15px Nunito, sans-serif';
-  b.textAlign = 'left';
-  b.fillText('PITS', PIT.x1 + PIT.shift + 12, PIT.stopY + 5);
+  // Calle de pits: se pinta DESPUÉS de los pianitos, así el carril los
+  // corta donde se abre de la pista, como una bifurcación de verdad
+  paintPits(b);
 
   // Línea central punteada de la pista
   b.strokeStyle = 'rgba(255, 255, 255, 0.85)';
@@ -176,7 +294,7 @@ function paintBackground() {
     const x = 20 + rnd() * (W - 40);
     const y = 20 + rnd() * (H - 40);
     if (onRoad(x, y)) continue;
-    if (x > PIT.padX1 - 20 && x < PIT.padX2 + 20 && y > PIT.padY1 - 30 && y < PIT.y2) continue;
+    if (x > PIT.x1 - PIT.curve - 50 && x < PIT.x2 + PIT.curve + 50 && y > PIT.garageY - 14 && y < PIT.trackIn + 6) continue;
     b.fillStyle = petals[i % petals.length];
     b.beginPath();
     b.arc(x, y, 2.8, 0, Math.PI * 2);
@@ -187,15 +305,191 @@ function paintBackground() {
     b.fill();
   }
 
-  // Sol sonriente (en el rincón, fuera de la pista rectangular)
-  drawSun(b, 85, 85, 34);
+  // Sol sonriente (en el rincón, fuera de la pista rectangular). El guiño lo
+  // dibuja drawSunWink() encima, en cada frame.
+  drawSun(b, SUN.x, SUN.y, SUN.r);
 
-  // Arbolitos en los rincones de pasto
+  // Arbolitos en los rincones de pasto de abajo y dos adentro de la pista,
+  // a los costados de los garajes (el rincón de arriba a la derecha es del
+  // título, el contador de vueltas y el engranaje)
   [
     [70, H - 70], [150, H - 38],
     [W - 70, H - 70], [W - 160, H - 36],
-    [W - 80, 120], [W - 150, 70],
+    [CX - INNER_RX * 0.62, CY - INNER_RY * 0.35], [CX + INNER_RX * 0.62, CY - INNER_RY * 0.35],
   ].forEach(([x, y]) => drawTree(b, x, y));
+}
+
+// ---------- Calle de pits ----------
+const ASPHALT = '#777D99';
+
+function strokePath(c, pts) {
+  c.beginPath();
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.stroke();
+}
+
+// La polilínea del carril corrida `d` px hacia un costado (d < 0: el de
+// arriba, el de los garajes; d > 0: el de abajo, el del muro)
+function offsetPitPath(d) {
+  const p = PIT.path;
+  return p.map(([x, y], i) => {
+    const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)];
+    const len = Math.hypot(bx - ax, by - ay);
+    return [x + ((by - ay) / len) * d, y - ((bx - ax) / len) * d];
+  });
+}
+
+function paintPits(b) {
+  const { x1, x2, y1, y2, apronY, garageY, trackIn } = PIT;
+  b.save();
+
+  // Fila de garajes. El del equipo (rojo, como el auto) mide justo su box,
+  // con el surtidor adentro; los demás, neutros para que no compitan, se
+  // reparten a los costados en garajes grandes.
+  const bl = PIT.boxX1, br = PIT.boxX2;
+  const garages = [[bl - 4, br + 4, true]];
+  for (const [a, z] of [[x1, bl - 4], [br + 4, x2]]) {
+    const n = Math.max(1, Math.round((z - a) / 100)), w = (z - a) / n;
+    for (let i = 0; i < n; i++) garages.push([a + i * w, a + (i + 1) * w, false]);
+  }
+  b.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  b.fillRect(x1 - 4, garageY + 4, x2 - x1 + 14, apronY - garageY);
+  b.fillStyle = '#5B6178';
+  b.fillRect(x1 - 6, garageY, x2 - x1 + 12, apronY - garageY);
+  b.fillStyle = '#6A7190';
+  b.fillRect(x1 - 6, garageY, x2 - x1 + 12, 5); // canto del techo
+  b.font = '900 10px Nunito, sans-serif';
+  b.textAlign = 'center';
+  b.textBaseline = 'middle';
+  for (const [ga, gz, mine] of garages) {
+    const gw = gz - ga;
+    b.fillStyle = '#4A5066';                                  // pared entre garajes
+    b.fillRect(ga - 1, garageY + 5, 2, apronY - garageY - 5);
+    if (gw < 34) continue;                                    // muy angosto: solo techo
+    if (mine) { b.fillStyle = '#C81E2B'; b.fillRect(ga + 1, garageY + 5, gw - 2, apronY - garageY - 5); }
+    b.fillStyle = '#262A36';                                  // portón abierto
+    b.fillRect(ga + 5, apronY - 12, gw - 10, 12);
+    b.fillStyle = mine ? '#FFFFFF' : '#8E95AD';               // dintel del portón
+    b.fillRect(ga + 5, apronY - 15, gw - 10, 3);
+    if (mine && b.measureText('AUTO ROJO').width < gw - 10) {
+      b.fillStyle = '#FFFFFF';
+      b.fillText('AUTO ROJO', (ga + gz) / 2, garageY + 12);
+    }
+  }
+
+  // Playón de trabajo y carril, del mismo asfalto que la pista: donde el
+  // carril se funde con la recta no queda junta
+  b.fillStyle = ASPHALT;
+  b.fillRect(x1, apronY, x2 - x1, y1 - apronY + 2);
+  // Box del equipo en el playón: del portón rojo hasta el carril, con el
+  // surtidor adentro
+  b.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  b.lineWidth = 2;
+  b.beginPath();
+  b.moveTo(PIT.boxX1, apronY); b.lineTo(PIT.boxX1, y1);
+  b.moveTo(PIT.boxX2, apronY); b.lineTo(PIT.boxX2, y1);
+  b.stroke();
+  b.lineJoin = 'round';
+  b.lineCap = 'butt';
+  b.strokeStyle = ASPHALT;
+  b.lineWidth = PIT.halfW * 2;
+  strokePath(b, PIT.path);
+
+  // Líneas blancas de los bordes. La de arriba sigue el carril y en las
+  // puntas reemplaza al pianito; frente al surtidor se corta (ahí se entra
+  // al box). La de abajo es la línea de entrada y de salida: al llegar a la
+  // pista se afina en diagonal hasta el borde, como en un circuito real.
+  const n1 = PIT.path.findIndex(([x]) => x <= x2 + 0.5);      // fin de la curva de entrada
+  const n2 = PIT.path.findIndex(([x]) => x <= x1 + 0.5);      // principio de la de salida
+  const up = offsetPitPath(-PIT.halfW + 1.5), down = offsetPitPath(PIT.halfW - 1.5);
+  b.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  b.lineWidth = 3;
+  strokePath(b, [...up.slice(0, n1 + 1), [PIT.boxX2, y1 + 1.5]]);
+  strokePath(b, [[PIT.boxX1, y1 + 1.5], ...up.slice(n2)]);
+  // La de abajo: continua donde limita con el pasto; intermitente donde
+  // pisa el asfalto de la pista, para que no parezca un borde en el medio
+  const last = PIT.path.length - 1;
+  const inEnd = down[1], outEnd = down[last - 1];          // donde la curva toca la pista
+  const lowLine = [[inEnd[0] + PIT.taper, trackIn + 4], ...down.slice(1, last), [outEnd[0] - PIT.taper, trackIn + 4]];
+  b.save();
+  b.beginPath(); b.rect(0, 0, W, trackIn); b.clip();
+  strokePath(b, lowLine);
+  b.restore();
+  b.save();
+  b.beginPath(); b.rect(0, trackIn, W, H); b.clip();
+  b.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+  b.lineWidth = 2.5;
+  b.setLineDash([10, 9]);
+  strokePath(b, lowLine);
+  b.restore();
+
+  // Líneas del limitador: donde el carril deja la pista y donde vuelve
+  const edgeU = offsetPitPath(-(PIT.halfW - 3)), edgeD = offsetPitPath(PIT.halfW - 3);
+  b.lineWidth = 3;
+  b.beginPath();
+  for (const i of [PIT.iZoneIn, PIT.iZoneOut]) { b.moveTo(...edgeU[i]); b.lineTo(...edgeD[i]); }
+  b.stroke();
+  b.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  b.font = '900 13px Nunito, sans-serif';
+  b.textBaseline = 'middle';
+  const room = (x2 - x1) / 2 - 30 - 12 - 8; // entre la línea de velocidad y el box
+  if (b.measureText('PIT OUT').width <= room) { // en pantallas chicas no entran
+    b.textAlign = 'right';
+    b.fillText('PIT IN', x2 - 12, PIT.laneY + 1);
+    b.textAlign = 'left';
+    b.fillText('PIT OUT', x1 + 12, PIT.laneY + 1);
+  }
+
+  // Box del surtidor: recuadro amarillo donde se para el auto
+  b.strokeStyle = '#FFD23F';
+  b.lineWidth = 3;
+  b.strokeRect(CX - 30, y1 + 6, 60, y2 - y1 - 12);
+  b.beginPath(); // marca de parada adelante (el auto mira a la izquierda)
+  b.moveTo(CX - 22, PIT.laneY - 8); b.lineTo(CX - 22, PIT.laneY + 8);
+  b.stroke();
+
+  // Muro de boxes entre el carril y la pista (ocupa todo el espacio entre los
+  // dos), con alambrado arriba y amortiguadores en las puntas
+  const wy = y2 + 1, wh = trackIn - 4 - wy;
+  b.fillStyle = 'rgba(0, 0, 0, 0.16)';
+  b.fillRect(x1 + 6, wy + 3, x2 - x1 - 8, wh);
+  b.fillStyle = '#E3E5EC';
+  b.fillRect(x1 + 4, wy, x2 - x1 - 8, wh);
+  b.fillStyle = '#B9BDCA';
+  b.fillRect(x1 + 4, wy + wh - 3, x2 - x1 - 8, 3);
+  b.fillStyle = '#4A5066'; // alambrado sobre el muro
+  b.fillRect(x1 + 4, wy + 2, x2 - x1 - 8, 1.5);
+  for (const [ex, dir] of [[x1 + 4, 1], [x2 - 4, -1]]) {
+    b.save();
+    b.beginPath();
+    b.rect(dir > 0 ? ex : ex - 18, wy - 1, 18, wh + 2);
+    b.clip();
+    b.fillStyle = '#FFC61A';
+    b.fillRect(dir > 0 ? ex : ex - 18, wy - 1, 18, wh + 2);
+    b.strokeStyle = '#1D1F26';
+    b.lineWidth = 3;
+    for (let k = -2; k < 6; k++) {
+      const sx = (dir > 0 ? ex : ex - 18) + k * 6;
+      b.beginPath(); b.moveTo(sx, wy + wh + 1); b.lineTo(sx + wh, wy - 1); b.stroke();
+    }
+    b.restore();
+  }
+
+  // Cartel del limitador en la entrada, sobre el pasto
+  const sx = edgeU[PIT.iZoneIn][0] + 4, sy = edgeU[PIT.iZoneIn][1] - 18;
+  b.fillStyle = 'rgba(0, 0, 0, 0.15)';
+  b.beginPath(); b.arc(sx + 2, sy + 2, 11, 0, Math.PI * 2); b.fill();
+  b.fillStyle = '#FFFFFF';
+  b.beginPath(); b.arc(sx, sy, 11, 0, Math.PI * 2); b.fill();
+  b.strokeStyle = '#E8202A';
+  b.lineWidth = 3;
+  b.beginPath(); b.arc(sx, sy, 9.5, 0, Math.PI * 2); b.stroke();
+  b.fillStyle = '#1D1F26';
+  b.font = '900 9px Nunito, sans-serif';
+  b.textAlign = 'center';
+  b.fillText(String(CFG.pits.velocidadMaxKmh), sx, sy + 0.5);
+
+  b.restore();
 }
 
 // Subtrazado de rectángulo redondeado centrado en (CX, CY)
@@ -219,6 +513,8 @@ function drawKerb(c, hx, hy, r) {
   c.stroke();
   c.setLineDash([]);
 }
+
+const SUN = { x: 85, y: 85, r: 34 };
 
 function drawSun(c, x, y, r) {
   c.strokeStyle = '#FFB703';

@@ -21,3 +21,12 @@ function roundRect(c, x, y, w, h, r) {
   if (c.roundRect) c.roundRect(x, y, w, h, r);
   else c.rect(x, y, w, h);
 }
+
+// Caja automática de 4 marchas: divide el rango de velocidad en bandas
+// iguales. Devuelve la marcha (ix: 0..3) y cuánto de la banda va recorrido
+// (frac: 0..1). La usan el sonido del motor y el indicador del tablero.
+function autoGear(spdPxF, maxPx) {
+  const band = Math.max(maxPx / 4, 0.8);
+  const ix = Math.min(3, Math.floor(spdPxF / band));
+  return { ix, frac: (spdPxF - ix * band) / band };
+}

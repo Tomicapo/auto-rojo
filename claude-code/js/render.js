@@ -1,10 +1,49 @@
 'use strict';
 
-// Dibujo por frame en el canvas visible: auto, surtidor, nubes.
+// Dibujo por frame en el canvas visible: auto, surtidor, nubes, guiño del sol.
 // El fondo estático vive en track.js (canvas offscreen bg).
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
+
+// ---------- Guiño del sol ----------
+// Cada 10 a 30 segundos (al azar) el sol cierra el ojo derecho en un
+// arquito sonriente y se le colorea el cachete. Se dibuja sobre el fondo
+// estático: tapa el ojo pintado y lo redibuja según cuánto esté abierto.
+const WINK_SEG = 0.55;
+let sunWinkAt = 10 + Math.random() * 20;
+
+function drawSunWink() {
+  if (t > sunWinkAt + WINK_SEG) sunWinkAt = t + 10 + Math.random() * 20;
+  const p = (t - sunWinkAt) / WINK_SEG;
+  if (p < 0 || p > 1) return;
+  const open = p < 0.2 ? 1 - p / 0.2 : p > 0.8 ? (p - 0.8) / 0.2 : 0; // cierra, aguanta, abre
+  const ex = SUN.x + 13, ey = SUN.y - 8;
+
+  ctx.save();
+  ctx.fillStyle = '#FFD93D'; // tapa el ojo del fondo
+  ctx.beginPath();
+  ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(255, 130, 150, ${0.55 * (1 - open)})`; // cachete
+  ctx.beginPath();
+  ctx.ellipse(SUN.x + 20, SUN.y + 5, 6, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (open > 0.15) {
+    ctx.fillStyle = '#A86E1B';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 4, 4 * open, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = '#A86E1B';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(ex, ey - 3, 5, 0.2 * Math.PI, 0.8 * Math.PI); // ojo cerrado: ‿
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
 // ---------- Huellas de derrape ----------
 // Van en su propia capa (entre el fondo y el auto) para poder desvanecerlas
@@ -130,34 +169,40 @@ function drawPump() {
 
   ctx.restore();
 
-  // Indicador de carga: arito de progreso arriba del surtidor
+  // Indicador de carga: arriba del auto, sobre el playón (el que carga es
+  // el auto, y arriba del surtidor taparía el cartel del garaje)
+  const ix = PIT.stopX, iy = PIT.y1 - 18;
   if (refueling) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(x, y - 56, 13, 0, Math.PI * 2);
+    ctx.arc(ix, iy, 13, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#3CB36A';
     ctx.beginPath();
-    ctx.arc(x, y - 56, 13, -Math.PI / 2, -Math.PI / 2 + (fuel / 100) * Math.PI * 2);
+    ctx.arc(ix, iy, 13, -Math.PI / 2, -Math.PI / 2 + (fuel / 100) * Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = '#3F435E';
     ctx.font = '900 11px Nunito, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⛽', x, y - 52);
+    ctx.fillText('⛽', ix, iy + 4);
     ctx.textAlign = 'left';
   } else if (t < fullMsgUntil) {
     ctx.fillStyle = '#3F435E';
     ctx.font = '900 13px Nunito, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('¡Tanque lleno! ✓', x, y - 52);
+    ctx.fillText('¡Tanque lleno! ✓', ix, iy + 4);
     ctx.textAlign = 'left';
   }
 }
 
 // ---------- Auto ----------
+// Con la velocidad máxima por encima de CFG.auto.formula1SiMaxSuperaKmh el
+// auto rojo se convierte en un Fórmula 1 (colores del Alpine de Colapinto)
 const carImage = new Image();
 carImage.src = 'img/auto.svg';
+const f1Image = new Image();
+f1Image.src = 'img/f1.svg';
 let CAR_W = 24, CAR_H = 48; // se pisan con CFG.auto al arrancar
 
 function drawCar() {
@@ -171,32 +216,58 @@ function drawCar() {
   ctx.ellipse(2, 4, CAR_W / 2 + 4, CAR_H / 2 + 4, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Conos de luz
-  if (lightsOn) {
-    ctx.fillStyle = 'rgba(255, 246, 180, 0.35)';
+  // Conos de luz: las bajas alumbran cerca, las altas lejos y más ancho
+  if (lights >= 2) {
+    const high = lights === 3;
+    const reach = high ? 165 : 95, spread = high ? 34 : 26;
+    ctx.fillStyle = high ? 'rgba(255, 250, 215, 0.42)' : 'rgba(255, 246, 180, 0.35)';
     ctx.beginPath();
     ctx.moveTo(-9, -22);
-    ctx.lineTo(-26, -95);
-    ctx.lineTo(26, -95);
+    ctx.lineTo(-spread, -reach);
+    ctx.lineTo(spread, -reach);
     ctx.lineTo(9, -22);
     ctx.closePath();
     ctx.fill();
   }
 
-  if (carImage.complete && carImage.naturalWidth > 0) {
-    ctx.drawImage(carImage, -CAR_W / 2, -CAR_H / 2, CAR_W, CAR_H);
+  const img = settings.maxSpeed > CFG.auto.formula1SiMaxSuperaKmh ? f1Image : carImage;
+  if (img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, -CAR_W / 2, -CAR_H / 2, CAR_W, CAR_H);
   } else {
     ctx.fillStyle = '#FF4136';
     ctx.fillRect(-CAR_W / 2, -CAR_H / 2, CAR_W, CAR_H);
   }
 
-  // Faros encendidos
-  if (lightsOn) {
-    ctx.fillStyle = 'rgba(255, 240, 150, 0.95)';
+  // Faros: de posición apenas brillan; con bajas o altas, a pleno.
+  // Atrás, las luces de posición quedan rojas tenues (el freno las aviva).
+  if (lights >= 1) {
+    ctx.fillStyle = lights === 1 ? 'rgba(255, 240, 170, 0.6)' : 'rgba(255, 240, 150, 0.95)';
+    const fr = lights === 1 ? 2.2 : 3.4;
     ctx.beginPath();
-    ctx.arc(-6.5, -21, 3.4, 0, Math.PI * 2);
-    ctx.arc(6.5, -21, 3.4, 0, Math.PI * 2);
+    ctx.arc(-6.5, -21, fr, 0, Math.PI * 2);
+    ctx.arc(6.5, -21, fr, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(230, 30, 30, 0.7)';
+    ctx.beginPath();
+    ctx.arc(-6.5, 22, 2.2, 0, Math.PI * 2);
+    ctx.arc(6.5, 22, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Guiños y balizas: lucecitas ámbar en las esquinas de la carrocería, al
+  // lado de los faros y de las luces traseras. Chiquitas y casi sin halo:
+  // a esta escala cualquier cosa más grande parece una mancha.
+  if (blinkOn && (hazard || turnSignal)) {
+    const sx = CAR_W / 2 - 4.2, sy = CAR_H / 2 - 4.6; // posición de la esquina
+    ctx.fillStyle = '#FFB020';
+    ctx.shadowColor = 'rgba(255, 176, 32, 0.8)';
+    ctx.shadowBlur = 3;
+    const sides = hazard ? [-1, 1] : [turnSignal === 'L' ? -1 : 1];
+    for (const side of sides) {
+      roundRect(ctx, side * sx - 1.6, -sy - 1, 3.2, 2, 0.8); ctx.fill(); // adelante
+      roundRect(ctx, side * sx - 1.6, sy - 1, 3.2, 2, 0.8); ctx.fill();  // atrás
+    }
+    ctx.shadowBlur = 0;
   }
 
   // Luces de freno (también con el freno de mano)

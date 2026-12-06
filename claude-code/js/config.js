@@ -43,6 +43,16 @@ window.GAME_CONFIG = {
     "frenadoPxF": 0.02,
     "factorAgarre": 0.22
   },
+  "asistencia": {
+    "agarreCurvaPxF2": 0.2,
+    "margenLineaPx": 30,
+    "anticipacionPx": 110,
+    "ganancia": 2.5
+  },
+  "contramano": {
+    "velocidadMinKmh": 5,
+    "segundosParaAvisar": 0.6
+  },
   "huellas": {
     "umbralSlipPxF": 0.3,
     "opacidadMax": 0.55,
@@ -53,7 +63,8 @@ window.GAME_CONFIG = {
   "caja": {
     "segundosHastaP": 1.5,
     "umbralMovimientoPxF": 0.12,
-    "umbralReversaPxF": 0.05
+    "umbralReversaPxF": 0.05,
+    "sportFactorAceleracion": 1.3
   },
   "nafta": {
     "consumoRalentiPorFrame": 0.0009,
@@ -61,14 +72,13 @@ window.GAME_CONFIG = {
     "cargaPorFrame": 0.28,
     "radioCargaPx": 70,
     "reservaPorciento": 15,
-    "velocidadMaxSinNaftaPxF": 1.1,
-    "factorAceleracionSinNafta": 0.45,
+    "tanqueAlReiniciar": 50,
     "segundosEntreGlugs": 0.45,
     "segundosCartelLleno": 2.5
   },
   "pista": {
     "margenSuperiorPx": 46,
-    "margenInferiorPx": 150,
+    "margenInferiorPx": 215,
     "margenLateralPx": 56,
     "anchoMinPx": 96,
     "anchoMaxPx": 150,
@@ -78,14 +88,30 @@ window.GAME_CONFIG = {
   },
   "pits": {
     "anchoCarrilPx": 52,
-    "separacionPastoPx": 20,
-    "anchoRamaPx": 72,
+    "anchoMuroPx": 20,
+    "largoMaxCurvaPx": 190,
     "largoMaxMedioCarrilPx": 330,
-    "umbralDetencionPxF": 0.25
+    "umbralDetencionPxF": 0.25,
+    "velocidadMaxKmh": 60
+  },
+  "tablero": {
+    "rpmRalenti": 850,
+    "rpmCambioMin": 1800,
+    "rpmCambioMax": 6000,
+    "rpmSportMin": 2500,
+    "rpmSportMax": 7200,
+    "rpmMax": 8000,
+    "zonaRojaDesde": 6500,
+    "suavizadoAguja": 0.18,
+    "barridoSeg": 1.4,
+    "tempCalienteSeg": 60,
+    "tempEnfriaSeg": 180,
+    "guinoMs": 420
   },
   "auto": {
     "anchoPx": 24,
-    "largoPx": 48
+    "largoPx": 48,
+    "formula1SiMaxSuperaKmh": 275
   },
   "audio": {
     "volumenMotorMax": 0.09,
@@ -93,7 +119,7 @@ window.GAME_CONFIG = {
     "motorFrecuenciaBase": 65,
     "motorFrecuenciaPorCambio": 12,
     "motorRangoFrecuencia": 75,
-    "motorFrecuenciaTosido": 55,
+    "motorExtraSport": 18,
     "bocinaNotas": [523, 659],
     "dingNotas": [880, 1318],
     "vozVelocidad": 0.95,

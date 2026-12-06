@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="120" viewBox="0 0 60 120">
+  <!-- Fórmula 1 visto desde arriba, apuntando hacia arriba. Colores del
+       Alpine de Colapinto: azul, azul marino y rosa (sin logos ni marcas) -->
+  <g>
+    <!-- Brazos de suspensión -->
+    <g stroke="#15171C" stroke-width="1.6" stroke-linecap="round">
+      <line x1="27" y1="21" x2="10" y2="22"/>
+      <line x1="27" y1="29" x2="10" y2="28"/>
+      <line x1="33" y1="21" x2="50" y2="22"/>
+      <line x1="33" y1="29" x2="50" y2="28"/>
+      <line x1="20" y1="90" x2="10" y2="90"/>
+      <line x1="20" y1="98" x2="10" y2="97"/>
+      <line x1="40" y1="90" x2="50" y2="90"/>
+      <line x1="40" y1="98" x2="50" y2="97"/>
+    </g>
+    <!-- Ruedas: las de atrás más anchas -->
+    <rect x="2" y="15" width="10" height="19" rx="3" fill="#15171C"/>
+    <rect x="48" y="15" width="10" height="19" rx="3" fill="#15171C"/>
+    <rect x="1" y="82" width="12" height="23" rx="3" fill="#15171C"/>
+    <rect x="47" y="82" width="12" height="23" rx="3" fill="#15171C"/>
+    <!-- Alerón delantero -->
+    <rect x="4" y="4" width="52" height="7" rx="2" fill="#0B1E3F"/>
+    <rect x="6" y="7" width="48" height="2.6" rx="1.2" fill="#1185E0"/>
+    <rect x="3" y="2" width="3.5" height="11" rx="1.2" fill="#FF4FA3"/>
+    <rect x="53.5" y="2" width="3.5" height="11" rx="1.2" fill="#FF4FA3"/>
+    <!-- Carrocería: trompa, monocasco, pontones y cubierta del motor -->
+    <path d="M30 8 C32 8 33 10 33 14 L34 36 C37 38 39 42 39 46 L46 54 C48 56 48 60 48 64 L48 80 C48 86 44 92 38 98 L36 104 L24 104 L22 98 C16 92 12 86 12 80 L12 64 C12 60 12 56 14 54 L21 46 C21 42 23 38 26 36 L27 14 C27 10 28 8 30 8 Z" fill="#1185E0"/>
+    <!-- Franjas rosas en los pontones y punta de la trompa -->
+    <path d="M12.5 64 L14.5 64 L14.5 82 C14.5 86 16 89 18 91 L16.6 92 C14 89 12.5 85 12.5 80 Z" fill="#FF4FA3"/>
+    <path d="M47.5 64 L45.5 64 L45.5 82 C45.5 86 44 89 42 91 L43.4 92 C46 89 47.5 85 47.5 80 Z" fill="#FF4FA3"/>
+    <path d="M30 8 C32 8 33 10 33 14 L27 14 C27 10 28 8 30 8 Z" fill="#FF4FA3"/>
+    <!-- Cubierta del motor (azul marino) -->
+    <path d="M26 62 L34 62 L36 98 L35 104 L25 104 L24 98 Z" fill="#0B1E3F"/>
+    <!-- Cockpit, casco y halo -->
+    <ellipse cx="30" cy="54" rx="5.2" ry="8.5" fill="#0B1E3F"/>
+    <circle cx="30" cy="55.5" r="3.6" fill="#F4F6FA"/>
+    <path d="M27 55 A3.4 3.4 0 0 1 33 55 Z" fill="#1185E0"/>
+    <path d="M24.2 61 C24.2 49 27 44.5 30 44.5 C33 44.5 35.8 49 35.8 61" fill="none" stroke="#15171C" stroke-width="2"/>
+    <line x1="30" y1="44.5" x2="30" y2="41" stroke="#15171C" stroke-width="2" stroke-linecap="round"/>
+    <!-- Alerón trasero -->
+    <rect x="9" y="106" width="42" height="9" rx="2" fill="#0B1E3F"/>
+    <rect x="11" y="108" width="38" height="2.8" rx="1.2" fill="#1185E0"/>
+    <rect x="8" y="104" width="3.5" height="13" rx="1.2" fill="#FF4FA3"/>
+    <rect x="48.5" y="104" width="3.5" height="13" rx="1.2" fill="#FF4FA3"/>
+  </g>
+</svg>

@@ -10,6 +10,6 @@ Thumbs.db
 .idea/
 *.swp
 
-# Node (server.js no tiene dependencias, pero por las dudas)
+# Node (por las dudas)
 node_modules/
 npm-debug.log*

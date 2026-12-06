@@ -36,18 +36,13 @@ function updateEngineSound(fSpd, maxPx) {
   if (!engine) return;
   const now = AC.currentTime;
   if (!engineOn) {
-    engine.gain.gain.setTargetAtTime(0, now, 0.08);
+    engine.gain.gain.setTargetAtTime(0, now, gameOver ? 0.45 : 0.08); // muerto: se apaga despacio
     return;
   }
   const s = Math.abs(fSpd);
-  const band = Math.max(maxPx / 4, 0.8);
-  const gearIx = Math.min(3, Math.floor(s / band));
-  const frac = (s - gearIx * band) / band;
+  const { ix: gearIx, frac } = autoGear(s, maxPx);
   const A = CFG.audio;
-  const sputter = fuel <= 0 && keys.up; // tanque vacío: motor tosiendo
-  const freq = sputter
-    ? A.motorFrecuenciaTosido + Math.sin(t * 30) * 8
-    : A.motorFrecuenciaBase + gearIx * A.motorFrecuenciaPorCambio + frac * A.motorRangoFrecuencia;
+  const freq = A.motorFrecuenciaBase + gearIx * A.motorFrecuenciaPorCambio + frac * A.motorRangoFrecuencia + (sport ? A.motorExtraSport : 0);
   const vol = Math.min(0.025 + s * 0.006 + (keys.up ? 0.025 : 0), CFG.audio.volumenMotorMax) * motorVol();
   engine.osc.frequency.setTargetAtTime(freq, now, 0.06);
   engine.gain.gain.setTargetAtTime(vol, now, 0.08);
@@ -69,6 +64,32 @@ function ignitionSound() {
   o.connect(g).connect(AC.destination);
   o.start(now);
   o.stop(now + 0.85);
+}
+
+// El motor se muere: el tono cae hasta abajo mientras el volumen se apaga
+function engineDieSound() {
+  if (!engine) return;
+  engine.osc.frequency.setTargetAtTime(22, AC.currentTime, 0.3);
+}
+
+// Burro de arranque que gira sin arrancar: tres "rr" graves
+function crankSound() {
+  if (!AC) return;
+  const v = fxVol();
+  if (v <= 0.0005) return;
+  for (let i = 0; i < 3; i++) {
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.type = 'sawtooth';
+    o.frequency.value = 48;
+    o.connect(g).connect(AC.destination);
+    const at = AC.currentTime + i * 0.19;
+    g.gain.setValueAtTime(0.001, at);
+    g.gain.exponentialRampToValueAtTime(0.08 * v, at + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.15);
+    o.start(at);
+    o.stop(at + 0.16);
+  }
 }
 
 function startHorn() {
@@ -117,6 +138,9 @@ function blip(freq, dur = 0.09, vol = 0.06, type = 'sine') {
 }
 
 function clickSound() { blip(1400, 0.05, 0.05, 'square'); }
+
+// Relé del guiño: clic (prende) y clac (apaga), como el tic-tac del auto
+function relayClick(phase) { blip(phase ? 1250 : 950, 0.03, 0.045, 'square'); }
 
 // ---------- Voz ----------
 // speechSynthesis viene en el browser: no hay archivos que bajar y funciona

@@ -1,6 +1,6 @@
 'use strict';
 
-// Teclado: flechas, freno de mano, bocina, luces y motor.
+// Teclado: flechas, freno de mano, bocina, luces (L cicla), guiños, balizas, modo S y motor.
 
 const keys = { up: false, down: false, left: false, right: false, hand: false, horn: false };
 const KEYMAP = {
@@ -25,12 +25,18 @@ window.addEventListener('keydown', (e) => {
     }
     keys[k] = true;
   } else if (e.key === 'l' || e.key === 'L') {
-    lightsOn = !lightsOn;
+    lights = (lights + 1) % 4; // apagadas → posición → bajas → altas → apagadas
     clickSound();
   } else if (e.key === 'm' || e.key === 'M') {
-    engineOn = !engineOn;
-    ignitionBtn.classList.toggle('on', engineOn);
-    if (engineOn) ignitionSound();
+    toggleEngine();
+  } else if (e.key === 's' || e.key === 'S') {
+    toggleSport();
+  } else if (e.key === 'h' || e.key === 'H') {
+    toggleHazard();
+  } else if (e.key === 'q' || e.key === 'Q') {
+    setTurnSignal('L');
+  } else if (e.key === 'e' || e.key === 'E') {
+    setTurnSignal('R');
   }
 });
 
